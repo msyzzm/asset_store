@@ -1,6 +1,7 @@
 """Runtime settings, read from environment variables."""
 
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +15,10 @@ class Settings:
     data_dir: Path
     # Cap for thumbnails rendered on demand; archive contact sheets are not counted.
     thumb_cache_bytes: int = DEFAULT_THUMB_CACHE_MB * 1024**2
+    # Folder paths (root-relative, POSIX) the walk never enters: a folder whose every
+    # stat hangs on the NAS (a bad inode) would otherwise block the whole scan in the
+    # kernel; set ASSET_SKIP_PATHS to leave it out until the NAS is repaired.
+    skip_paths: tuple[str, ...] = ()
 
     @property
     def db_path(self) -> Path:
@@ -38,6 +43,19 @@ def parse_roots(spec: str) -> dict[str, Path]:
     return roots
 
 
+def parse_skip_paths(spec: str | None) -> tuple[str, ...]:
+    """ASSET_SKIP_PATHS: root-relative POSIX paths separated by ';' or newlines, each
+    stripped and without a trailing slash; empty entries dropped."""
+    if not spec:
+        return ()
+    found = []
+    for raw in re.split(r"[;\n]", spec):
+        path = raw.strip().replace("\\", "/").rstrip("/")
+        if path:
+            found.append(path)
+    return tuple(found)
+
+
 def load_settings() -> Settings:
     spec = os.environ.get("ASSET_ROOTS")
     if spec is None:
@@ -46,4 +64,5 @@ def load_settings() -> Settings:
     cache_mb = os.environ.get("ASSET_THUMB_CACHE_MB", str(DEFAULT_THUMB_CACHE_MB))
     if not cache_mb.isdigit():
         raise ValueError(f"ASSET_THUMB_CACHE_MB must be a whole number of megabytes, got {cache_mb!r}")
-    return Settings(roots=parse_roots(spec), data_dir=data_dir, thumb_cache_bytes=int(cache_mb) * 1024**2)
+    return Settings(roots=parse_roots(spec), data_dir=data_dir, thumb_cache_bytes=int(cache_mb) * 1024**2,
+                    skip_paths=parse_skip_paths(os.environ.get("ASSET_SKIP_PATHS")))

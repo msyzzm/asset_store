@@ -127,6 +127,7 @@ python scripts/asset_store.py tasks
 - `settings-set caption '{"model": "qwen3-vl"}'`、`settings-set embedding '{"enabled": true}'`：改看图模型、语义搜索的设置，只传要改的字段（看图模型：`base_url`、`model`、`api_key`、`workers`、`retries`、`retry_wait`、`max_failures`；语义搜索：`enabled`、`base_url`、`model`、`api_key`、`image_format`、`batch_size`）。key 只能写不能读；改了接口地址却没给新 key 时，旧 key 会被清掉。改完用 `settings-test caption`（描述一张示例图）或 `settings-test embedding` 试一下。改前告诉用户要改成什么。
 - `settings-set passwords '{"add": ["密码"]}'`：存一个拆外层时自动尝试的压缩包密码（`{"passwords": [...]}` 整个替换，`[]` 清空）。存在服务器的数据目录里，只能写不能读：`settings` 只显示有几个。密码只在用户给出时才存。
 - `update-run check` 查有没有新版本（`update` 里的 `behind`、`pending`）；`update-run update` 安装新版本并重启所有服务，约一分钟。重启会打断正在进行的扫描和分析（下载会续传），先用 `tasks` 看有没有扫描在跑，告诉用户再更新；更新完扫描不会自动接着做，需要时再 `scan`。`update-stop` 在重启前停下。
+- 扫描卡在 `walk` 不动、`scan/stop` 也停不下：多半是 NAS 上某个坏目录让 NFS 读挂起（内核 D 状态，日志里一行都没有）。在 Docker 主机上 `ps -eo pid,stat,wchan:24,args | awk '$2 ~ /D/'` 找卡住的进程，`ls -l /proc/<pid>/fd | grep assets` 看它最后打开的路径；把该路径写进服务器 `.env` 的 `ASSET_SKIP_PATHS`（分号分隔、相对库根）再 `update-run update`，扫描就能走完，坏目录等 NAS 修好再放出来。
 
 ## 出错
 

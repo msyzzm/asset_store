@@ -51,10 +51,14 @@ def is_utf8(text: str) -> bool:
     return True
 
 
-def _walk(root: Path, unreadable: list[str], should_stop: Callable[[], bool] = never) -> Iterator[FileEntry]:
+def _walk(
+    root: Path, unreadable: list[str], should_stop: Callable[[], bool] = never,
+    skip: tuple[str, ...] = (),
+) -> Iterator[FileEntry]:
     """Yield files under root. Paths that couldn't be read go into `unreadable`
     as root-relative POSIX paths ("" means the root itself). Checks `should_stop`
-    once per folder."""
+    once per folder. Folders under `skip` (root-relative POSIX paths) are never
+    entered: one whose stat hangs on the NAS would block the walk in the kernel."""
 
     def rel_of(path: str) -> str:
         try:
@@ -63,6 +67,9 @@ def _walk(root: Path, unreadable: list[str], should_stop: Callable[[], bool] = n
             return ""
         return "" if rel == "." else rel
 
+    def skipped(rel_dir: str) -> bool:
+        return any(rel_dir == s or rel_dir.startswith(s + "/") for s in skip)
+
     def on_error(err: OSError) -> None:
         log.warning("cannot read %r: %s", err.filename, err.strerror)
         unreadable.append(rel_of(err.filename or str(root)))
@@ -70,10 +77,17 @@ def _walk(root: Path, unreadable: list[str], should_stop: Callable[[], bool] = n
     for dirpath, dirnames, filenames in os.walk(root, onerror=on_error):
         if should_stop():
             raise ScanStopped(f"stopped while walking {root}")
-        dirnames[:] = [d for d in dirnames if d not in IGNORED_DIRS and not d.endswith(UNPACKING_SUFFIX)]
+        rel_dir = rel_of(dirpath)
+        dirnames[:] = [
+            d for d in dirnames
+            if d not in IGNORED_DIRS and not d.endswith(UNPACKING_SUFFIX)
+            and not skipped(f"{rel_dir}/{d}" if rel_dir else d)
+        ]
         for filename in filenames:
             full = os.path.join(dirpath, filename)
             rel = rel_of(full)
+            if skipped(rel):
+                continue  # a skip path may name a file too
             if not is_utf8(rel):
                 # e.g. GBK names on a Linux NFS mount; SQLite and JSON can't carry them.
                 log.warning("skipping file with undecodable name %r", full)
@@ -137,9 +151,11 @@ def scan_root(
     root: Path,
     should_stop: Callable[[], bool] = never,
     progress: Callable[[str, int, int | None], None] = no_progress,
+    skip: tuple[str, ...] = (),
 ) -> ScanStats:
     """Raises ScanStopped if stopped mid-walk; nothing is deleted then, since files not
-    reached yet would look gone."""
+    reached yet would look gone. Folders under `skip` are never entered, and their old
+    index rows are kept (protected from the stale sweep) until the NAS is repaired."""
     if not root.is_dir():
         raise FileNotFoundError(f"asset root {root_name!r} not found: {root}")
 
@@ -152,7 +168,7 @@ def scan_root(
     batch: list[FileEntry] = []
     unreadable: list[str] = []
 
-    for entry in _walk(root, unreadable, should_stop):
+    for entry in _walk(root, unreadable, should_stop, skip):
         previous = known.get(entry.rel_path)
         if previous is None:
             added += 1
@@ -167,7 +183,7 @@ def scan_root(
                 _upsert(conn, root_name, scan_id, batch)
             batch = []
 
-    protected = tuple(sorted(set(unreadable)))
+    protected = tuple(sorted(set(unreadable) | set(skip)))
     seen = added + updated + unchanged
     # An unmounted share looks like an empty dir; an unreadable root hides everything.
     # In those cases "not seen" doesn't mean "deleted", so keep every old row.

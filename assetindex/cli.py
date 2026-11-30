@@ -81,7 +81,7 @@ def _scan_one(
     """Index one root; False if it couldn't be read at all. Raises ScanStopped."""
     started = time.monotonic()
     try:
-        stats = scan_root(conn, name, path, should_stop, progress)
+        stats = scan_root(conn, name, path, should_stop, progress, skip=settings.skip_paths)
     except OSError as err:
         # e.g. NAS not mounted; keep going so other roots still get indexed.
         log.error("scan of %s (%s) failed: %s", name, path, err)

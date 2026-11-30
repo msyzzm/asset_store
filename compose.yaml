@@ -16,6 +16,9 @@ x-app: &app
   environment:
     ASSET_ROOTS: ${ASSET_ROOTS:-nas=/assets}
     ASSET_THUMB_CACHE_MB: ${ASSET_THUMB_CACHE_MB:-4096}
+    # Folder paths (root-relative, ';'-separated) the scan never enters: a folder whose
+    # stat hangs on the NAS would otherwise block the whole walk in the kernel.
+    ASSET_SKIP_PATHS: ${ASSET_SKIP_PATHS:-}
   volumes:
     # The NAS, read-only. Services that write it (web for uploads, mover, fetcher) override
     # this with ASSET_MOVER_ACCESS.

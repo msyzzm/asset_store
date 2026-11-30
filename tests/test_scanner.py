@@ -141,3 +141,43 @@ def test_walk_reports_how_many_files_it_has_seen(conn, asset_root):
     scan_root(conn, "art", asset_root, progress=lambda phase, done, total: seen.append((phase, done, total)))
 
     assert seen[-1] == ("walk", 5, None) and {p for p, _, _ in seen} == {"walk"}
+
+
+def test_a_skipped_folder_is_not_walked_and_its_rows_are_kept(conn, asset_root):
+    (asset_root / "Bad" / "broken_folder").mkdir(parents=True)  # would hang on the NAS
+    (asset_root / "Bad" / "outside.txt").write_bytes(b"seen")
+    scan_root(conn, "art", asset_root, skip=("Bad/broken_folder",))
+    assert "Bad/broken_folder/x" not in _rows(conn)
+
+    before = _rows(conn)["特效/刀剑特效.7z"]["id"]  # a rescan: skipped rows are protected
+    scan_root(conn, "art", asset_root, skip=("Bad/broken_folder",))
+
+    assert _rows(conn)["特效/刀剑特效.7z"]["id"] == before
+    assert _rows(conn)["Bad/outside.txt"]  # only the skipped folder is left out
+
+
+def test_a_skipped_folder_never_gets_entered_even_when_it_does_not_exist(conn, asset_root):
+    real_walk = scanner.os.walk
+    entered = []
+
+    def watched_walk(top, onerror=None):
+        for dirpath, dirnames, filenames in real_walk(top):
+            entered.append(dirpath)
+            yield dirpath, dirnames, filenames
+
+    scanner.os.walk = watched_walk
+    try:
+        scan_root(conn, "art", asset_root, skip=("Audio/Battle_Theme.mp3", "特效"))
+    finally:
+        scanner.os.walk = real_walk
+
+    assert not any(p.endswith("Battle_Theme.mp3") or p.endswith("特效") for p in entered)
+    assert "Audio/Battle_Theme.mp3" not in _rows(conn) and "特效/刀剑特效.7z" not in _rows(conn)
+
+
+def test_skip_paths_are_parsed_from_the_setting(monkeypatch):
+    from assetindex.config import parse_skip_paths
+
+    assert parse_skip_paths("a/b; c\\d\n  e  ") == ("a/b", "c/d", "e")
+    assert parse_skip_paths("") == () and parse_skip_paths(None) == ()
+    assert parse_skip_paths("x/") == ("x",)  # trailing slash dropped
