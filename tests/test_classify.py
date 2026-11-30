@@ -123,6 +123,38 @@ def test_names_are_made_safe(name, original, is_dir, expected):
     assert clean_name(name, original, is_dir) == expected
 
 
+@pytest.mark.parametrize(
+    "suggested, original, expected",
+    [
+        # a shop's product id in front of the original name is kept in front of the new one
+        ("Delicate Standing Pose Pack - 女性站立姿势预设", "RH24032201 Delicate Standing Pose Pack.zip",
+         "RH24032201 Delicate Standing Pose Pack - 女性站立姿势预设.zip"),
+        ("Inspiration Poses 犬式", "RT58588 Inspiration Poses G8 Doggy Volume I.zip", "RT58588 Inspiration Poses 犬式.zip"),
+        ("Safyrana Hair", "IM00019009-01_SafyranaHair.zip", "IM00019009-01 Safyrana Hair.zip"),
+        ("Adel Poses", "DAZ_3D_84628_Adel_Poses.zip", "DAZ_3D_84628 Adel Poses.zip"),
+        # kept once, not twice: the model kept it (in any case) already
+        ("RH24032201 Delicate Poses", "RH24032201 Delicate Standing Pose Pack.zip", "RH24032201 Delicate Poses.zip"),
+        ("rh24032201 Delicate Poses", "RH24032201 Delicate Standing Pose Pack.zip", "rh24032201 Delicate Poses.zip"),
+    ],
+)
+def test_a_product_id_in_the_original_name_is_kept(suggested, original, expected):
+    assert clean_name(suggested, original, is_dir=False) == expected
+
+
+@pytest.mark.parametrize(
+    "suggested, original, expected",
+    [
+        # not product ids: a name the model rewrites freely, as before
+        ("Doggy Vol 3 姿势", "Inspiration Poses Doggy Vol 3.zip", "Doggy Vol 3 姿势.zip"),
+        ("Sci-Fi Pack", "2024 Sci-Fi Pack.zip", "Sci-Fi Pack.zip"),
+        ("Pose Pack", "Vol 12345 Pose Pack.zip", "Pose Pack.zip"),
+        ("Pack", "a12345.zip", "Pack.zip"),  # one letter then digits: a SKU we do not know
+    ],
+)
+def test_names_without_a_known_product_id_are_rewritten_as_before(suggested, original, expected):
+    assert clean_name(suggested, original, is_dir=False) == expected
+
+
 def test_targets_never_collide():
     taken = {"01_2d/ui/icons", "01_2d/ui/icons (2)", "01_2d/ui/pack.zip"}
     assert target_for("01_2D/UI", "Icons", True, taken) == "01_2D/UI/Icons (3)"

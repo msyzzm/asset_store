@@ -25,7 +25,9 @@ from assetindex.embed_stage import BACKGROUND, JPEG_QUALITY, _has_image, card_jp
 from assetindex.embedding import EmbedError
 from assetindex.kinds import LISTABLE_ARCHIVE_EXTS, THUMBNAIL_EXTS
 from assetindex.thumbs import file_thumb_path, open_image, sheet_image, sheet_path
-from assetindex.units import SCHEME_FOLDERS, archive_stem, layout, pack_keys, stored_joins, stored_splits
+from assetindex.units import (
+    SCHEME_FOLDERS, archive_stem, layout, pack_keys, product_id_of, stored_joins, stored_splits,
+)
 
 
 MAX_NAME_CHARS = 60
@@ -314,9 +316,22 @@ def clean_name(name: str, original: str, is_dir: bool) -> str:
     cleaned = cleaned[:MAX_NAME_CHARS].strip(" .")
     if not cleaned or cleaned in (".", ".."):
         cleaned = stem
-    elif _NUMBERED.match(stem) and stem not in cleaned:
-        cleaned = f"{cleaned} ({stem})"
+    else:
+        cleaned = _keep_product_id(cleaned, stem)
+        if _NUMBERED.match(stem) and stem not in cleaned:
+            cleaned = f"{cleaned} ({stem})"
     return cleaned + suffix
+
+
+def _keep_product_id(cleaned: str, stem: str) -> str:
+    """The pack's product id in front of its new name, unless the name kept it already
+    ("RH24032201 Delicate Poses" stays; the model's "Delicate Poses - 姿势" gets it back)."""
+    product_id = product_id_of(stem)
+    if product_id is None:
+        return cleaned
+    if product_id.lower() in cleaned.lower():
+        return cleaned
+    return f"{product_id} {cleaned}"[:MAX_NAME_CHARS].strip(" .")
 
 
 def _file_keys(name: str) -> frozenset[str]:

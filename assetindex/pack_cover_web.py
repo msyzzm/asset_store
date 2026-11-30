@@ -64,6 +64,23 @@ def add_pack_cover_routes(app: FastAPI, settings: Settings, get_conn: Callable, 
             conn.close()
         return {"root": root, "path": path, "cover": cover}
 
+    @app.put("/api/packs/product-id", dependencies=[Depends(page_request)])
+    def api_product_id(
+        path: str = Query(..., min_length=1, max_length=4000),  # the pack's path under the root
+        product_id: str = Query(..., min_length=1, max_length=40),  # RH24032201, RT58588, IM00019009-01, DAZ_3D_84628
+        root: str = Query("", max_length=100),
+        conn: sqlite3.Connection = Depends(get_conn),
+    ) -> dict:
+        """Note a pack's product id, so the pack is found by it (a pack renamed before ids were kept)."""
+        root = root_or_422(root)
+        try:
+            stored = pack_covers.set_product_id(conn, root, path, product_id)
+        except LookupError as err:
+            raise HTTPException(404, str(err)) from None
+        except ValueError as err:
+            raise HTTPException(422, str(err)) from None
+        return {"root": root, "path": path, "product_id": stored}
+
     @app.delete("/api/packs/cover", dependencies=[Depends(page_request)])
     def api_take_back(
         path: str = Query(..., min_length=1, max_length=4000),  # the archive's path under the root

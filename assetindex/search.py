@@ -11,7 +11,7 @@ MAX_QUERY_LENGTH = 200
 TRIGRAM = 3  # the index's token length: shorter terms cannot use it
 FILE_COLUMNS = (
     "f.id, f.root, f.rel_path, f.name, f.ext, f.kind, f.size, f.mtime, f.seq_frames AS frames,"
-    " a.engine, a.engine_version, a.entry_count, a.preview_state AS sheet, a.sheet_version, a.encrypted,"
+    " f.product_id, a.engine, a.engine_version, a.entry_count, a.preview_state AS sheet, a.sheet_version, a.encrypted,"
     " c.text AS caption"
 )
 # Hidden sequence members (seq_frames = 0) are represented by their head row.
@@ -43,16 +43,18 @@ def _match(
             own = (
                 f"{alias}.id IN (SELECT rowid FROM files_fts WHERE rel_path LIKE ?)"
                 f" OR {alias}.id IN (SELECT rowid FROM captions_fts WHERE text LIKE ?)"
+                f" OR {alias}.product_id LIKE ?"
             )
             inner = (
                 f"{alias}.id IN (SELECT e.file_id FROM archive_entries e"
                 " WHERE e.id IN (SELECT rowid FROM entries_fts WHERE path LIKE ?))"
             )
         else:
-            own = f"{alias}.rel_path LIKE ? OR {alias}.id IN (SELECT file_id FROM captions WHERE text LIKE ?)"
+            own = (f"{alias}.rel_path LIKE ? OR {alias}.id IN (SELECT file_id FROM captions WHERE text LIKE ?)"
+                   f" OR {alias}.product_id LIKE ?")
             inner = f"{alias}.id IN (SELECT file_id FROM archive_entries WHERE path LIKE ?)"
         clauses.append(f"({own} OR {inner})" if with_entries else f"({own})")
-        params += [f"%{term}%"] * (3 if with_entries else 2)
+        params += [f"%{term}%"] * (4 if with_entries else 3)
     if kind:
         clauses.append(f"{alias}.kind = ?")
         params.append(kind)

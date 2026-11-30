@@ -318,6 +318,11 @@ def cmd_cover(args):
         return json.loads(resp.read())
 
 
+def cmd_product_id(args):
+    return _json(args, "/api/packs/product-id", {"root": args.root, "path": args.path, "product_id": args.product_id},
+                 body={}, method="PUT")
+
+
 def cmd_move(args):
     body = {"action": args.action, "root": args.root, "journal": args.journal, "password": args.password,
             "limit": args.limit, "paths": args.paths or None}
@@ -450,6 +455,11 @@ def _admin_parsers(sub) -> None:
     p.add_argument("--remove", action="store_true", help="take back the cover of the archive's name (into _待删除)")
     p.add_argument("--root", default="")
     p.set_defaults(func=cmd_cover)
+    p = sub.add_parser("product-id", help="note a pack's shop product id (RH24032201, RT58588), so it is found by it")
+    p.add_argument("path", help="the pack's path under the root")
+    p.add_argument("product_id", help="e.g. RH24032201, RT58588, IM00019009-01, DAZ_3D_84628")
+    p.add_argument("--root", default="")
+    p.set_defaults(func=cmd_product_id)
     p = sub.add_parser("move", help="a file job on the NAS: apply, undo, recover, unpack, verify, purge, repair, lift")
     p.add_argument("action", choices=["apply", "undo", "recover", "unpack", "verify", "purge", "repair", "lift"])
     p.add_argument("--root", required=True)

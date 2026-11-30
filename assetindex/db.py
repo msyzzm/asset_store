@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS files (
     seq_key    TEXT,     -- see assetindex/sequences.py
     seq_index  INTEGER,
     seq_frames INTEGER,
+    product_id TEXT,     -- a shop's id for the pack (RH24032201, RT58588, DAZ_3D_84628); see classify._PRODUCT_ID
     UNIQUE (root, rel_path)
 );
 CREATE INDEX IF NOT EXISTS idx_files_kind ON files(kind);
@@ -251,6 +252,7 @@ ADDED_COLUMNS = (
     ("files", "seq_key", "TEXT"),
     ("files", "seq_index", "INTEGER"),
     ("files", "seq_frames", "INTEGER"),
+    ("files", "product_id", "TEXT"),  # a shop's id for the pack, searchable (2026-11-29)
     ("archives", "preview_state", "INTEGER"),
     ("archives", "sheet_version", "INTEGER"),
     ("archives", "preview_postponed", "INTEGER"),  # scans whose preview timed out, in a row

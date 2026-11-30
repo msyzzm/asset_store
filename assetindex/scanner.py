@@ -12,6 +12,7 @@ from assetindex.categories import PARTIAL
 from assetindex.kinds import kind_of
 from assetindex.scan_request import ScanStopped, never, no_progress
 from assetindex.sequences import group_sequences, sequence_of
+from assetindex.units import product_id_of
 
 log = logging.getLogger(__name__)
 
@@ -97,19 +98,21 @@ def _row(root_name: str, scan_id: int, entry: FileEntry) -> tuple:
     seq_key, seq_index = sequence_of(entry.rel_path, kind) or (None, None)
     return (
         root_name, entry.rel_path, entry.rel_path.rsplit("/", 1)[-1],
-        ext, kind, entry.size, entry.mtime, scan_id, seq_key, seq_index,
+        ext, kind, entry.size, entry.mtime, scan_id, seq_key, seq_index, product_id_of(entry.rel_path),
     )
 
 
 def _upsert(conn: sqlite3.Connection, root_name: str, scan_id: int, batch: list[FileEntry]) -> None:
     conn.executemany(
         """
-        INSERT INTO files (root, rel_path, name, ext, kind, size, mtime, scan_id, seq_key, seq_index)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO files (root, rel_path, name, ext, kind, size, mtime, scan_id, seq_key, seq_index, product_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (root, rel_path) DO UPDATE SET
             size = excluded.size, mtime = excluded.mtime,
             kind = excluded.kind, scan_id = excluded.scan_id,
-            seq_key = excluded.seq_key, seq_index = excluded.seq_index
+            seq_key = excluded.seq_key, seq_index = excluded.seq_index,
+            -- an id read from the name replaces one set by hand only when there is one
+            product_id = COALESCE(excluded.product_id, files.product_id)
         """,
         [_row(root_name, scan_id, e) for e in batch],
     )

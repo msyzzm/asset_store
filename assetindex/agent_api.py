@@ -70,6 +70,7 @@ def agent_item(item: dict) -> dict:
         "modified": _modified(item["mtime"]),
         "caption": item["caption"],
         "frames": item["frames"] or None,  # an image sequence shown as one card
+        "product_id": item["product_id"] or None,  # a shop's id (RH24032201, RT58588): found by it
         "archive": archive,
         "matches_inside": item["hits"],
         "links": links,

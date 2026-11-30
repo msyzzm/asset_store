@@ -41,6 +41,7 @@ python scripts/asset_store.py tasks
    - 库里哪些压缩包要密码：`encrypted [--limit N --offset N]`，列出有加密文件的包（`encrypted` 是加密文件数），以及连文件名都加密、列不出来的 7z（`names_locked: true`）。
    - 包的封面依次取：压缩包旁边的同名图片；包里的 `Preview`/`Cover`；DAZ 产品包里 `Runtime/Support` 下的商店图；都没有时才拼九宫格。没有封面的压缩包：`uncovered [--engine daz]`；给它配一张：`cover <压缩包路径> <本地图片>`（JPEG/PNG/WebP，存成压缩包旁边的同名图片；已有封面的包拒绝，不覆盖任何文件）；配错了用 `cover <压缩包路径> --remove` 把那张同名图片移进 `_待删除`。
    - `matches_inside`：包里哪些文件命中了搜索词。
+   - 产品编号：文件名开头的商店编号（`RH24032201`、`RT58588`、`IM00019009-01`、`DAZ_3D_84628`）会记进 `product_id`，搜索词能直接命中它；整理改名时编号留在新名字前面，不会丢。改名时还没这个规则、编号已经丢了的包，用 `product-id <包路径> <编号>` 补回来。
    - 要亲眼看图时，用 `thumb ID --out <临时目录>` 存下缩略图（webp），再用读图工具打开。缩略图只有 `links.thumb` 存在时才有。
 3. **细看压缩包**：
    - `show ID` 返回前 200 个包内文件。
@@ -162,6 +163,7 @@ GET 请求不需要认证。POST 请求要带请求头 `X-Requested-With: anythi
 | 要密码的压缩包 | `GET /api/agent/encrypted?limit=50&offset=0` |
 | 没有封面的压缩包 | `GET /api/agent/uncovered?engine=daz&limit=100&offset=0` |
 | 给压缩包配封面 | `PUT /api/packs/cover?path=<压缩包路径>`，body 为图片本身，带 `X-Requested-With`；`DELETE` 同一地址把压缩包旁边的同名图片移进 `_待删除` |
+| 补产品编号 | `PUT /api/packs/product-id?path=<包路径>&product_id=RT58588`，带 `X-Requested-With` |
 | 扫描 | `POST /api/scan`，body 为 `{}` |
 | 描述图片 | `POST /api/captions`，body 为 `{"root":"nas","prefix":"文件夹","redo":false}` |
 | 停止描述 | `POST /api/captions/stop` |

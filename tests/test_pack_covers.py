@@ -14,6 +14,7 @@ from assetindex.scanner import scan_root
 from assetindex.web import create_app
 
 POSES = "02_3D/Animations"
+IDED = "RH24032201 Delicate Standing Pose Pack.zip"
 HEADERS = {"X-Requested-With": "test"}
 
 
@@ -38,6 +39,7 @@ def app(tmp_path):
     Image.new("RGB", (8, 8)).save(root / POSES / "Paired Poses.jpg")
     _zip(root / POSES / "Store Poses.zip", ["Content/Runtime/Support/DAZ_3D_1_Store.jpg", "Content/People/p.duf"])
     _zip(root / POSES / "Kit.zip", ["Kit/model.fbx"])  # no engine
+    _zip(root / POSES / "RH24032201 Delicate Standing Pose Pack.zip", ["People/Genesis 8 Female/Poses/d1.duf"])
     _zip(root / "_待删除/Old Poses.zip", ["People/p.duf"])
     settings = Settings(roots={"art": root}, data_dir=tmp_path / "data")
     conn = connect(settings.db_path)
@@ -55,8 +57,8 @@ def _uncovered(client, **params):
 def test_packs_with_no_cover_beside_or_inside_are_listed(app):
     client, _ = app
 
-    assert _uncovered(client, engine="daz") == [f"{POSES}/Bare Poses.zip"]
-    assert _uncovered(client) == [f"{POSES}/Bare Poses.zip", f"{POSES}/Kit.zip"]
+    assert _uncovered(client, engine="daz") == [f"{POSES}/Bare Poses.zip", f"{POSES}/{IDED}"]
+    assert _uncovered(client) == [f"{POSES}/Bare Poses.zip", f"{POSES}/Kit.zip", f"{POSES}/{IDED}"]
 
 
 def test_a_cover_sent_lands_beside_the_archive_and_becomes_its_cover(app):
@@ -68,7 +70,7 @@ def test_a_cover_sent_lands_beside_the_archive_and_becomes_its_cover(app):
     assert resp.status_code == 200 and resp.json()["cover"] == f"{POSES}/Bare Poses.png"
     assert (root / POSES / "Bare Poses.png").read_bytes() == _png()
     assert not list((root / "_下载/.partial").iterdir())  # nothing left staged
-    assert _uncovered(client, engine="daz") == []
+    assert _uncovered(client, engine="daz") == [f"{POSES}/{IDED}"]
     pack = next(p for p in client.get("/api/agent/packs").json()["packs"] if p["name"] == "Bare Poses.zip")
     assert pack["files"] == 2
     thumb = client.get(pack["links"]["thumb"])
@@ -107,7 +109,7 @@ def test_a_wrong_cover_is_taken_back_into_the_trash(app):
 
     assert resp.status_code == 200 and resp.json()["moved_to"] == "_待删除/Bare Poses.png"
     assert not (root / POSES / "Bare Poses.png").exists() and (root / "_待删除/Bare Poses.png").exists()
-    assert _uncovered(client, engine="daz") == [path]  # it can be sent a cover again
+    assert _uncovered(client, engine="daz") == [f"{POSES}/Bare Poses.zip", f"{POSES}/{IDED}"]  # it can be sent again
     again = client.put("/api/packs/cover", params={"path": path}, content=_png(), headers=HEADERS)
     assert again.status_code == 200
 
@@ -128,3 +130,45 @@ def test_sending_a_cover_needs_the_page_header(app):
     resp = client.put("/api/packs/cover", params={"path": f"{POSES}/Bare Poses.zip"}, content=_png())
 
     assert resp.status_code == 403
+
+
+def _find(client, q):
+    return {i["path"].rsplit("/", 1)[-1]: i for i in client.get("/api/agent/search", params={"q": q, "mode": "text"}).json()["items"]}
+
+
+def test_a_product_id_in_a_file_name_is_indexed_and_found(app):
+    client, _ = app
+
+    assert _find(client, "RH24032201")[IDED]["product_id"] == "RH24032201"
+    assert _find(client, "Bare Poses")["Bare Poses.zip"]["product_id"] is None
+
+
+def test_a_product_id_sent_for_a_renamed_pack_makes_it_found(app):
+    client, _ = app
+    path = f"{POSES}/Bare Poses.zip"  # its name lost the id when it was renamed
+
+    resp = client.put("/api/packs/product-id", params={"path": path, "product_id": "RT58588"}, headers=HEADERS)
+
+    assert resp.status_code == 200 and resp.json()["product_id"] == "RT58588"
+    assert _find(client, "RT58588")["Bare Poses.zip"]["product_id"] == "RT58588"
+
+
+@pytest.mark.parametrize("bad", ["12345", "Vol 3", "rh", "RT58588x y", "pack"])
+def test_what_is_no_product_id_is_refused(app, bad):
+    client, _ = app
+
+    resp = client.put("/api/packs/product-id", params={"path": f"{POSES}/Bare Poses.zip", "product_id": bad}, headers=HEADERS)
+
+    assert resp.status_code == 422
+    assert _find(client, "Bare Poses")["Bare Poses.zip"]["product_id"] is None
+
+
+def test_a_rescan_keeps_a_product_id_set_by_hand(app):
+    client, root = app
+    path = f"{POSES}/Bare Poses.zip"
+    client.put("/api/packs/product-id", params={"path": path, "product_id": "RT58588"}, headers=HEADERS)
+    conn = connect(Settings(roots={"art": root}, data_dir=root.parent / "data").db_path)
+    scan_root(conn, "art", root)  # the name has no id: the one set by hand stays
+    conn.close()
+
+    assert _find(client, "RT58588")["Bare Poses.zip"]["product_id"] == "RT58588"

@@ -22,6 +22,7 @@ from assetindex.organize_apply import move_no_replace
 from assetindex.packs import _cached_layout, _Request
 from assetindex.scanner import FileEntry, _upsert
 from assetindex.unpack import _free_name
+from assetindex.units import ANY_PRODUCT_ID
 
 MAX_COVER_BYTES = 10 << 20
 MAX_COVER_PIXELS = 40_000_000
@@ -157,3 +158,19 @@ def take_back(conn: sqlite3.Connection, root: str, base: Path, rel_path: str) ->
     with conn:
         conn.execute("UPDATE files SET rel_path = ?, name = ? WHERE id = ?", (moved, target.name, picture["id"]))
     return moved
+
+
+def set_product_id(conn: sqlite3.Connection, root: str, rel_path: str, product_id: str) -> str:
+    """Note the shop's product id of the pack at `rel_path` (its archive or folder), so it
+    is found by it; the id as stored. A pack renamed before ids were kept gets it back."""
+    product_id = product_id.strip()
+    if not ANY_PRODUCT_ID.fullmatch(product_id):
+        raise ValueError(f"不像产品编号：{product_id!r}（如 RH24032201、RT58588、IM00019009-01、DAZ_3D_84628）")
+    rows = conn.execute(
+        "SELECT id FROM files WHERE root = ? AND rel_path = ?", (root, rel_path)
+    ).fetchall()
+    if not rows:
+        raise LookupError("没有这个包")
+    with conn:
+        conn.execute("UPDATE files SET product_id = ? WHERE id = ?", (product_id, rows[0]["id"]))
+    return product_id

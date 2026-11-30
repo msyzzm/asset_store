@@ -38,6 +38,20 @@ _CONTAINER = re.compile(
 # Folder names that mark a collection of packs.
 _COLLECTION = re.compile(r"合集|合辑|系列|大全|打包|collection|bundle|series|humble|opengameart|\bpacks\b", re.IGNORECASE)
 ARCHIVE_EXTS = frozenset({"zip", "rar", "7z", "unitypackage"})
+# A shop's product id in front of a pack's name: RH24032201, RT58588 (Renderosity via XD),
+# IM00019009-01 (DAZ), DAZ_3D_84628. It links the pack to its store page and to XD's
+# library, so it is indexed and kept in front of whatever name the pack is given.
+PRODUCT_ID = re.compile(r"^\s*([a-z]{2}\d{5,}(?:-\d+)?|im\d{5,}(?:-\d+)?|daz_3d_\d+)[\s_\-]+", re.IGNORECASE)
+# The same id on its own: what a product id sent for a pack must look like.
+ANY_PRODUCT_ID = re.compile(r"(?:[a-z]{2}\d{5,}(?:-\d+)?|im\d{5,}(?:-\d+)?|daz_3d_\d+)", re.IGNORECASE)
+
+
+def product_id_of(name: str) -> str | None:
+    """The shop's product id a file or folder name starts with, if any ("RH24032201 X.zip"
+    -> "RH24032201"); the extension is not looked at."""
+    found = PRODUCT_ID.match(name.rsplit("/", 1)[-1])
+    return found.group(1) if found else None
+
 # Volumes of a split archive: name.part2.rar, name.r00, name.z01, name.7z.001, name.zip.001
 _VOLUME = re.compile(r"^(?P<stem>.+?)(\.part\d+\.rar|\.r\d\d|\.z\d\d|\.(7z|zip)\.\d{3})$", re.IGNORECASE)
 _COPY_SUFFIX = re.compile(r"\s*[(（]\d+[)）]$")  # "Nature (1).png" previews "Nature.rar"
