@@ -58,8 +58,13 @@ CELL_BOX = THUMB_SIZE
 # 5: .hdr is read too.
 # 6: .exr is read too.
 # 7: a picture named as the pack's cover (COVER_STEMS) is the whole cover.
-SHEET_VERSION = 7
+# 8: a DAZ product's store picture (Runtime/Support) is the cover.
+SHEET_VERSION = 8
 NAMED_COVER_VERSION = 7
+SUPPORT_COVER_VERSION = 8
+# DAZ products keep their store picture in Runtime/Support (DAZ_3D_84628_Adel_Poses.jpg),
+# the one DAZ Studio's content library shows; a bundle has one per product.
+SUPPORT_FOLDER = "runtime/support"
 # Kenney's Preview.png, Marketplace packs' Cover.jpg (live library, 2026-11-20). At the
 # top or in the one folder wrapping the pack; deeper ones belong to a single item.
 COVER_STEMS = ("preview", "cover")
@@ -150,6 +155,19 @@ def named_cover(entries: Iterable[tuple[int, str, int]]) -> str | None:
     return shallowest[0] if len(shallowest) == 1 else None
 
 
+def support_covers(entries: Iterable[tuple[int, str, int]]) -> list[str]:
+    """DAZ store pictures in Runtime/Support (at any depth: Content/Runtime/Support too),
+    by path, at most a sheet's worth: one is the whole cover, a bundle's make a sheet."""
+    found = []
+    for _, path, size in entries:
+        ext = _ext(path)
+        folder = path.rsplit("/", 1)[0].lower() if "/" in path else ""
+        if ((folder == SUPPORT_FOLDER or folder.endswith("/" + SUPPORT_FOLDER)) and ext in THUMBNAIL_EXTS
+                and size <= (source_limit(ext) or 0) and not _is_junk(path)):
+            found.append(path)
+    return sorted(found)[:SHEET_IMAGES]
+
+
 def folder_cover(conn: sqlite3.Connection, root: str, folder: str) -> int | None:
     """A folder pack's named cover by file id, the same rule as named_cover's."""
     prefix = folder + "/"
@@ -176,10 +194,11 @@ class _PreviewPending(Exception):
 
 
 def _member_images(conn: sqlite3.Connection, file_id: int, archive: Path, tool: str) -> list[Image.Image]:
-    entries = conn.execute(
-        "SELECT id, path, size FROM archive_entries WHERE file_id = ?", (file_id,)
-    ).fetchall()
-    cover = named_cover((r["id"], r["path"], r["size"]) for r in entries)
+    entries = [
+        (r["id"], r["path"], r["size"])
+        for r in conn.execute("SELECT id, path, size FROM archive_entries WHERE file_id = ?", (file_id,))
+    ]
+    cover = named_cover(entries)
     if cover is not None:
         try:
             ext = _ext(cover)
@@ -187,11 +206,18 @@ def _member_images(conn: sqlite3.Connection, file_id: int, archive: Path, tool: 
             return [open_image(io.BytesIO(encoded), CELL_BOX)]
         except Exception as err:  # ExtractError, or Pillow's many types: make a sheet instead
             log.debug("cannot use %r from %s as its cover: %r", cover, archive, err)
-    candidates = choose_candidates(((r["id"], r["path"], r["size"]) for r in entries), SHEET_IMAGES + SPARE_CANDIDATES)
+    store_pictures = _read_images(archive, support_covers(entries), tool)
+    if store_pictures:
+        return store_pictures
+    return _read_images(archive, [p for _, p in choose_candidates(entries, SHEET_IMAGES + SPARE_CANDIDATES)], tool)
+
+
+def _read_images(archive: Path, candidates: list[str], tool: str) -> list[Image.Image]:
+    """Up to SHEET_IMAGES of the candidates, read within the archive's time budget."""
     deadline = time.monotonic() + ARCHIVE_TIME_BUDGET_SECONDS
     images: list[Image.Image] = []
     transient = False
-    for _, path in candidates:
+    for path in candidates:
         if len(images) >= SHEET_IMAGES:
             break
         if time.monotonic() > deadline:
@@ -308,10 +334,15 @@ def build_previews(
             -- Sheets made before a named cover was taken whole; a loose match is fine.
             OR (a.preview_state = 1 AND IFNULL(a.sheet_version, 0) < ? AND f.ext != 'unitypackage'
                 AND EXISTS (SELECT 1 FROM archive_entries e WHERE e.file_id = a.file_id AND ({named})))
+            -- Sheets made before DAZ store pictures were taken as the cover.
+            OR (a.preview_state = 1 AND IFNULL(a.sheet_version, 0) < ? AND f.ext != 'unitypackage'
+                AND EXISTS (SELECT 1 FROM archive_entries e WHERE e.file_id = a.file_id
+                            AND (e.path LIKE ? OR e.path LIKE ?)))
         )
         """,
         (root_name, SHEET_LAYOUT_VERSION, *(v for version, exts in RETRIES for v in (version, *exts)),
-         NAMED_COVER_VERSION, *(f"{p}{stem}.%" for stem in COVER_STEMS for p in ("", "%/"))),
+         NAMED_COVER_VERSION, *(f"{p}{stem}.%" for stem in COVER_STEMS for p in ("", "%/")),
+         SUPPORT_COVER_VERSION, f"{SUPPORT_FOLDER}/%", f"%/{SUPPORT_FOLDER}/%"),
     ).fetchall()
     rows = [r for r in rows if not r["rel_path"].startswith(ASIDE)]  # on their way out: no picture needed
     built = empty = skipped = 0

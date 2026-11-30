@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from assetindex.archive_index import index_archives
-from assetindex.archive_previews import build_previews, choose_candidates
+from assetindex.archive_previews import build_previews, choose_candidates, support_covers
 from assetindex.config import Settings
 from assetindex.db import connect
 from assetindex.extract import find_bsdtar
@@ -577,6 +577,45 @@ def test_old_sheets_are_redone_only_where_a_preview_picture_is(conn, tmp_path):
     thumbs = tmp_path / "thumbs"
     _build(conn, root, thumbs)
     conn.execute("UPDATE archives SET sheet_version = 6")  # built before covers were picked by name
+
+    again = build_previews(conn, "art", root, thumbs, TOOL)
+    once_more = build_previews(conn, "art", root, thumbs, TOOL)
+
+    assert again.built == 1 and once_more.built == 0
+
+
+@needs_bsdtar
+def test_a_daz_store_picture_is_the_cover(conn, tmp_path):
+    """DAZ products carry their store picture in Runtime/Support; a bundle one per product."""
+    root = tmp_path / "packs"
+    people = {f"Content/People/Genesis 8 Female/Poses/p{i}.png": _png(RED) for i in range(9)}
+    _zip(root / "adel.zip", {"Content/Runtime/Support/DAZ_3D_84628_Adel.jpg": _png(GREEN), **people})
+    _zip(root / "bundle.zip", {"runtime/support/A.png": _png(GREEN), "Runtime/Support/B.png": _png(GREEN),
+                               **people})
+    thumbs = tmp_path / "thumbs"
+
+    _build(conn, root, thumbs)
+
+    assert _sheet_colors(thumbs, conn, "adel.zip") == {GREEN[:3]}
+    assert _sheet_colors(thumbs, conn, "bundle.zip") == {GREEN[:3]}
+
+
+def test_support_covers_only_take_pictures_right_in_runtime_support():
+    entries = [(1, "Content/Runtime/Support/a.jpg", 10), (2, "Content/Runtime/Support/a.dsx", 10),
+               (3, "Content/Runtime/Support/x/b.jpg", 10), (4, "Runtime/Textures/c.jpg", 10),
+               (5, "MyRuntime/Support/d.jpg", 10)]
+
+    assert support_covers(entries) == ["Content/Runtime/Support/a.jpg"]
+
+
+@needs_bsdtar
+def test_old_sheets_are_redone_once_where_a_daz_store_picture_is(conn, tmp_path):
+    root = tmp_path / "packs"
+    _zip(root / "adel.zip", {"Content/Runtime/Support/Adel.jpg": _png(GREEN), "a.png": _png(RED)})
+    _zip(root / "plain.zip", {"a.png": _png(RED), "b.png": _png(RED)})
+    thumbs = tmp_path / "thumbs"
+    _build(conn, root, thumbs)
+    conn.execute("UPDATE archives SET sheet_version = 7")  # built before store pictures were covers
 
     again = build_previews(conn, "art", root, thumbs, TOOL)
     once_more = build_previews(conn, "art", root, thumbs, TOOL)

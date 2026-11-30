@@ -268,12 +268,15 @@ def _file_members(req: _Request, pack: _Found) -> list[sqlite3.Row]:
 
 
 def _thumbs(rows: list[sqlite3.Row], pack: _Found) -> tuple[int | None, int | None]:
-    """(a picture or contact sheet, else a file to stand in for one) of a file pack."""
+    """(a picture or contact sheet, else a file to stand in for one) of a file pack.
+    A picture beside the archive is the cover it came with: it beats the archive's sheet."""
+    ordered = sorted(rows, key=lambda r: (r["rel_path"] != pack.path, r["rel_path"]))
+    picture = next((r["id"] for r in ordered if r["ext"] in THUMBNAIL_EXTS), None)
+    if picture is not None:
+        return picture, None
     drawn = carried = None
-    for row in sorted(rows, key=lambda r: (r["rel_path"] != pack.path, r["rel_path"])):
+    for row in ordered:
         if row["ext"] in LISTABLE_ARCHIVE_EXTS and row["preview_state"] == 1:
-            return row["id"], None
-        if row["ext"] in THUMBNAIL_EXTS:
             return row["id"], None
         if drawn is None and row["ext"] in DRAWN_EXTS:
             drawn = row["id"]

@@ -163,6 +163,23 @@ def test_previews_are_found_as_the_organizer_pairs_them(tmp_path):
     conn.close()
 
 
+def test_the_picture_beside_an_archive_beats_its_sheet(tmp_path):
+    root = tmp_path / "lib"
+    _zip(root / "02_3D/Animations/Adel Poses.zip", ["Content/People/a.png", "Content/People/b.png"])
+    Image.new("RGB", (8, 8)).save(root / "02_3D/Animations/Adel Poses.jpg")
+    conn = connect(tmp_path / "x.db")
+    scan_root(conn, "art", root)
+    index_archives(conn, "art", root)
+    ids = {r["name"]: r["id"] for r in conn.execute("SELECT id, name FROM files")}
+    conn.execute("UPDATE archives SET preview_state = 1")  # its sheet is built
+
+    (pack,) = packs.search_packs(conn, "").packs
+    conn.close()
+
+    assert pack["links"]["thumb"] == f"/api/files/{ids['Adel Poses.jpg']}/thumb"
+    assert pack["links"]["detail"] == f"/api/agent/files/{ids['Adel Poses.zip']}"
+
+
 def test_the_agent_endpoint_lists_packs(lib):
     _, settings = lib
     client = TestClient(create_app(settings))
