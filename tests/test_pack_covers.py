@@ -98,6 +98,30 @@ def test_bad_covers_are_refused_and_nothing_is_written(app, path, body, status):
     assert not (root / POSES / "Bare Poses.png").exists()
 
 
+def test_a_wrong_cover_is_taken_back_into_the_trash(app):
+    client, root = app
+    path = f"{POSES}/Bare Poses.zip"
+    client.put("/api/packs/cover", params={"path": path}, content=_png(), headers=HEADERS)
+
+    resp = client.delete("/api/packs/cover", params={"path": path}, headers=HEADERS)
+
+    assert resp.status_code == 200 and resp.json()["moved_to"] == "_待删除/Bare Poses.png"
+    assert not (root / POSES / "Bare Poses.png").exists() and (root / "_待删除/Bare Poses.png").exists()
+    assert _uncovered(client, engine="daz") == [path]  # it can be sent a cover again
+    again = client.put("/api/packs/cover", params={"path": path}, content=_png(), headers=HEADERS)
+    assert again.status_code == 200
+
+
+def test_only_a_picture_of_the_archives_own_name_is_taken_back(app):
+    client, root = app
+
+    for path in (f"{POSES}/Bare Poses.zip", f"{POSES}/Kit.zip", f"{POSES}/Nothing.zip"):
+        assert client.delete("/api/packs/cover", params={"path": path}, headers=HEADERS).status_code == 404
+    taken = client.delete("/api/packs/cover", params={"path": f"{POSES}/Paired Poses.zip"}, headers=HEADERS)
+    assert taken.status_code == 200  # a paired picture of the same name is one too
+    assert client.delete("/api/packs/cover", params={"path": f"{POSES}/Bare Poses.zip"}).status_code == 403
+
+
 def test_sending_a_cover_needs_the_page_header(app):
     client, _ = app
 

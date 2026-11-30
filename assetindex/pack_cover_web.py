@@ -63,3 +63,21 @@ def add_pack_cover_routes(app: FastAPI, settings: Settings, get_conn: Callable, 
         finally:
             conn.close()
         return {"root": root, "path": path, "cover": cover}
+
+    @app.delete("/api/packs/cover", dependencies=[Depends(page_request)])
+    def api_take_back(
+        path: str = Query(..., min_length=1, max_length=4000),  # the archive's path under the root
+        root: str = Query("", max_length=100),
+        conn: sqlite3.Connection = Depends(get_conn),
+    ) -> dict:
+        """Move the picture of the archive's own name beside it into _待删除 (a wrong cover sent)."""
+        root = root_or_422(root)
+        if mover_busy(settings.data_dir):
+            raise HTTPException(409, "整理正在移动文件：等它结束再撤封面")
+        try:
+            moved = pack_covers.take_back(conn, root, settings.roots[root], path)
+        except LookupError as err:
+            raise HTTPException(404, str(err)) from None
+        except pack_covers.Refused as err:
+            raise HTTPException(409, str(err)) from None
+        return {"root": root, "path": path, "moved_to": moved}

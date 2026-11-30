@@ -21,6 +21,7 @@ from assetindex.kinds import LISTABLE_ARCHIVE_EXTS, THUMBNAIL_EXTS
 from assetindex.organize_apply import move_no_replace
 from assetindex.packs import _cached_layout, _Request
 from assetindex.scanner import FileEntry, _upsert
+from assetindex.unpack import _free_name
 
 MAX_COVER_BYTES = 10 << 20
 MAX_COVER_PIXELS = 40_000_000
@@ -126,3 +127,33 @@ def save_cover(conn: sqlite3.Connection, root: str, base: Path, rel_path: str, d
     with conn:  # indexed now, so the pack shows it before the next scan
         _upsert(conn, root, row["scan_id"], [FileEntry(cover, stat.st_size, stat.st_mtime)])
     return cover
+
+
+def take_back(conn: sqlite3.Connection, root: str, base: Path, rel_path: str) -> str:
+    """Move the cover `save_cover` would write for the archive at `rel_path` (the picture
+    of the archive's own name beside it) into _待删除; where it went. A wrong cover sent
+    is taken back this way; the user empties _待删除 as with anything else."""
+    stem = rel_path.rpartition(".")[0]
+    rows = conn.execute(
+        "SELECT id, rel_path, ext, kind FROM files WHERE root = ? AND rel_path >= ? AND rel_path < ?",
+        (root, stem + ".", stem + "/"),  # "." < "/": stem.<anything> without deeper paths
+    ).fetchall()
+    pictures = [r for r in rows if r["ext"] in THUMBNAIL_EXTS and r["rel_path"] == f"{stem}.{r['ext']}"]
+    if rel_path.startswith(ASIDE) or not any(r["rel_path"] == rel_path for r in rows) or len(pictures) != 1:
+        raise LookupError("这个压缩包旁边没有同名封面")
+    picture = pictures[0]
+    base = base.resolve()
+    source = base / picture["rel_path"]
+    if not source.resolve().is_relative_to(base):
+        raise LookupError("这个压缩包旁边没有同名封面")
+    trash = base / TO_DELETE
+    trash.mkdir(exist_ok=True)
+    target = _free_name(trash, source.name)
+    try:
+        move_no_replace(str(source), str(target), False)
+    except FileExistsError:
+        raise Refused(f"{target.name} 已经存在") from None
+    moved = target.relative_to(base).as_posix()
+    with conn:
+        conn.execute("UPDATE files SET rel_path = ?, name = ? WHERE id = ?", (moved, target.name, picture["id"]))
+    return moved

@@ -304,13 +304,16 @@ def cmd_uncovered(args):
 
 
 def cmd_cover(args):
-    local = Path(args.picture)
-    if not local.is_file():
-        raise ApiError(f"no such picture: {local}")
     query = urllib.parse.urlencode({k: v for k, v in {"root": args.root, "path": args.path}.items() if v})
+    url = f"{_base(args)}/api/packs/cover?{query}"
     headers = {"X-Requested-With": WRITE_HEADERS["X-Requested-With"], "Content-Type": "application/octet-stream"}
-    request = urllib.request.Request(f"{_base(args)}/api/packs/cover?{query}", data=local.read_bytes(),
-                                     headers=headers, method="PUT")
+    if args.remove:
+        request = urllib.request.Request(url, headers=headers, method="DELETE")
+    else:
+        local = Path(args.picture or "")
+        if not args.picture or not local.is_file():
+            raise ApiError(f"no such picture: {args.picture} (give one, or --remove)")
+        request = urllib.request.Request(url, data=local.read_bytes(), headers=headers, method="PUT")
     with _send(request) as resp:
         return json.loads(resp.read())
 
@@ -443,7 +446,8 @@ def _admin_parsers(sub) -> None:
     p.set_defaults(func=cmd_uncovered)
     p = sub.add_parser("cover", help="save a picture beside an archive as its cover (packs listed by `uncovered`)")
     p.add_argument("path", help="the archive's path under the root, as `uncovered` lists it")
-    p.add_argument("picture", help="a local JPEG, PNG or WebP file")
+    p.add_argument("picture", nargs="?", help="a local JPEG, PNG or WebP file")
+    p.add_argument("--remove", action="store_true", help="take back the cover of the archive's name (into _待删除)")
     p.add_argument("--root", default="")
     p.set_defaults(func=cmd_cover)
     p = sub.add_parser("move", help="a file job on the NAS: apply, undo, recover, unpack, verify, purge, repair, lift")
