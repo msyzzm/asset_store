@@ -39,6 +39,7 @@ python scripts/asset_store.py tasks
    - `frames`：大于 0 表示这是一组序列帧，按一张卡片显示。
    - `archive`：压缩包的文件数，以及 `engine`（unity、unreal 或 daz）和 `encrypted`（要密码才能解开的文件数；空表示还没数过）。
    - 库里哪些压缩包要密码：`encrypted [--limit N --offset N]`，列出有加密文件的包（`encrypted` 是加密文件数），以及连文件名都加密、列不出来的 7z（`names_locked: true`）。
+   - 包的封面依次取：压缩包旁边的同名图片；包里的 `Preview`/`Cover`；DAZ 产品包里 `Runtime/Support` 下的商店图；都没有时才拼九宫格。没有封面的压缩包：`uncovered [--engine daz]`；给它配一张：`cover <压缩包路径> <本地图片>`（JPEG/PNG/WebP，存成压缩包旁边的同名图片；已有封面的包拒绝，不覆盖任何文件）。
    - `matches_inside`：包里哪些文件命中了搜索词。
    - 要亲眼看图时，用 `thumb ID --out <临时目录>` 存下缩略图（webp），再用读图工具打开。缩略图只有 `links.thumb` 存在时才有。
 3. **细看压缩包**：
@@ -159,6 +160,8 @@ GET 请求不需要认证。POST 请求要带请求头 `X-Requested-With: anythi
 | 包封面 | 包的 `links.thumb` 照原样请求：可能是 `GET /api/files/{id}/thumb`，没有图片的 UE 包可能是 `GET /api/fab-covers/{name}`（Fab 商城上同名商品的宣传图）或包里 .uasset 缩略图拼成的九宫格；`GET /api/fab-covers/status` 看上次扫描后 Fab 查了几个、配上几个、出了什么错 |
 | 任务状态 | `GET /api/agent/tasks` |
 | 要密码的压缩包 | `GET /api/agent/encrypted?limit=50&offset=0` |
+| 没有封面的压缩包 | `GET /api/agent/uncovered?engine=daz&limit=100&offset=0` |
+| 给压缩包配封面 | `PUT /api/packs/cover?path=<压缩包路径>`，body 为图片本身，带 `X-Requested-With` |
 | 扫描 | `POST /api/scan`，body 为 `{}` |
 | 描述图片 | `POST /api/captions`，body 为 `{"root":"nas","prefix":"文件夹","redo":false}` |
 | 停止描述 | `POST /api/captions/stop` |

@@ -298,6 +298,23 @@ def cmd_locked(args):
     return _json(args, "/api/organize/locked", {"root": args.root})
 
 
+def cmd_uncovered(args):
+    params = {"root": args.root, "engine": args.engine, "limit": args.limit, "offset": args.offset}
+    return _json(args, "/api/agent/uncovered", params)
+
+
+def cmd_cover(args):
+    local = Path(args.picture)
+    if not local.is_file():
+        raise ApiError(f"no such picture: {local}")
+    query = urllib.parse.urlencode({k: v for k, v in {"root": args.root, "path": args.path}.items() if v})
+    headers = {"X-Requested-With": WRITE_HEADERS["X-Requested-With"], "Content-Type": "application/octet-stream"}
+    request = urllib.request.Request(f"{_base(args)}/api/packs/cover?{query}", data=local.read_bytes(),
+                                     headers=headers, method="PUT")
+    with _send(request) as resp:
+        return json.loads(resp.read())
+
+
 def cmd_move(args):
     body = {"action": args.action, "root": args.root, "journal": args.journal, "password": args.password,
             "limit": args.limit, "paths": args.paths or None}
@@ -418,6 +435,17 @@ def _admin_parsers(sub) -> None:
     p = sub.add_parser("locked", help="password-protected archives `move unpack` could open")
     p.add_argument("--root", required=True)
     p.set_defaults(func=cmd_locked)
+    p = sub.add_parser("uncovered", help="archive packs with no cover: no picture beside them, none inside")
+    p.add_argument("--root", default="")
+    p.add_argument("--engine", default="", help="only this engine's packs: daz, unity, unreal")
+    p.add_argument("--limit", type=int, default=100)
+    p.add_argument("--offset", type=int, default=0)
+    p.set_defaults(func=cmd_uncovered)
+    p = sub.add_parser("cover", help="save a picture beside an archive as its cover (packs listed by `uncovered`)")
+    p.add_argument("path", help="the archive's path under the root, as `uncovered` lists it")
+    p.add_argument("picture", help="a local JPEG, PNG or WebP file")
+    p.add_argument("--root", default="")
+    p.set_defaults(func=cmd_cover)
     p = sub.add_parser("move", help="a file job on the NAS: apply, undo, recover, unpack, verify, purge, repair, lift")
     p.add_argument("action", choices=["apply", "undo", "recover", "unpack", "verify", "purge", "repair", "lift"])
     p.add_argument("--root", required=True)

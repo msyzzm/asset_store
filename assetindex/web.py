@@ -39,6 +39,7 @@ from assetindex.kinds import KINDS, LISTABLE_ARCHIVE_EXTS, THUMBNAIL_EXTS
 from assetindex.external_web import add_external_routes
 from assetindex.fetch_web import add_fetch_routes
 from assetindex.upload_web import add_upload_routes
+from assetindex.pack_cover_web import add_pack_cover_routes
 from assetindex.move_web import add_move_routes
 from assetindex.organize_web import add_organize_routes
 from assetindex.scan_request import is_requested, read_status, request_scan, stop_requested, timing
@@ -411,6 +412,7 @@ def create_app(settings: Settings) -> FastAPI:
     add_move_routes(app, settings, get_conn, page_request)
     add_fetch_routes(app, settings, get_conn, page_request)
     add_upload_routes(app, settings, get_conn, page_request)
+    add_pack_cover_routes(app, settings, get_conn, page_request)
     add_external_routes(app, settings, get_conn, page_request)
 
     @app.get("/api/files/{file_id}")
