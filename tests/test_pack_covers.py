@@ -153,7 +153,7 @@ def test_a_product_id_sent_for_a_renamed_pack_makes_it_found(app):
     assert _find(client, "RT58588")["Bare Poses.zip"]["product_id"] == "RT58588"
 
 
-@pytest.mark.parametrize("bad", ["12345", "Vol 3", "rh", "RT58588x y", "pack"])
+@pytest.mark.parametrize("bad", ["1234", "Vol 3", "rh", "RT58588x y", "pack"])
 def test_what_is_no_product_id_is_refused(app, bad):
     client, _ = app
 
@@ -161,6 +161,16 @@ def test_what_is_no_product_id_is_refused(app, bad):
 
     assert resp.status_code == 422
     assert _find(client, "Bare Poses")["Bare Poses.zip"]["product_id"] is None
+
+
+def test_a_bare_daz_sku_is_a_valid_product_id(app):
+    client, _ = app
+
+    resp = client.put("/api/packs/product-id", params={"path": f"{POSES}/Bare Poses.zip", "product_id": "85366"},
+                      headers=HEADERS)
+
+    assert resp.status_code == 200 and resp.json()["product_id"] == "85366"
+    assert _find(client, "85366")["Bare Poses.zip"]["product_id"] == "85366"
 
 
 def test_a_rescan_keeps_a_product_id_set_by_hand(app):

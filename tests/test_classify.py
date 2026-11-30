@@ -146,13 +146,19 @@ def test_a_product_id_in_the_original_name_is_kept(suggested, original, expected
     [
         # not product ids: a name the model rewrites freely, as before
         ("Doggy Vol 3 姿势", "Inspiration Poses Doggy Vol 3.zip", "Doggy Vol 3 姿势.zip"),
-        ("Sci-Fi Pack", "2024 Sci-Fi Pack.zip", "Sci-Fi Pack.zip"),
+        ("Sci-Fi Pack", "2024 Sci-Fi Pack.zip", "Sci-Fi Pack.zip"),  # a year, not a SKU
         ("Pose Pack", "Vol 12345 Pose Pack.zip", "Pose Pack.zip"),
         ("Pack", "a12345.zip", "Pack.zip"),  # one letter then digits: a SKU we do not know
+        ("Pack", "127327921.zip", "Pack (127327921).zip"),  # a whole name that is a number
     ],
 )
 def test_names_without_a_known_product_id_are_rewritten_as_before(suggested, original, expected):
     assert clean_name(suggested, original, is_dir=False) == expected
+
+
+def test_a_bare_daz_sku_prefix_is_kept_too():
+    assert clean_name("蕾丝内衣模板", "85366_dForce X-Fashion Templates.zip", is_dir=False) == \
+        "85366 蕾丝内衣模板.zip"
 
 
 def test_targets_never_collide():

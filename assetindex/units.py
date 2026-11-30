@@ -39,11 +39,15 @@ _CONTAINER = re.compile(
 _COLLECTION = re.compile(r"合集|合辑|系列|大全|打包|collection|bundle|series|humble|opengameart|\bpacks\b", re.IGNORECASE)
 ARCHIVE_EXTS = frozenset({"zip", "rar", "7z", "unitypackage"})
 # A shop's product id in front of a pack's name: RH24032201, RT58588 (Renderosity via XD),
-# IM00019009-01 (DAZ), DAZ_3D_84628. It links the pack to its store page and to XD's
-# library, so it is indexed and kept in front of whatever name the pack is given.
-PRODUCT_ID = re.compile(r"^\s*([a-z]{2}\d{5,}(?:-\d+)?|im\d{5,}(?:-\d+)?|daz_3d_\d+)[\s_\-]+", re.IGNORECASE)
+# IM00019009-01 (DAZ), DAZ_3D_84628, or DAZ's bare SKU 85366_. It links the pack to its
+# store page and to XD's library, so it is indexed and kept in front of whatever name the
+# pack is given. A bare number with no separator after it ("127327921") is not an id: that
+# is a whole name, kept by classify._NUMBERED instead.
+PRODUCT_ID = re.compile(r"^\s*([a-z]{2}\d{5,}(?:-\d+)?|im\d{5,}(?:-\d+)?|daz_3d_\d+|\d{5,}(?:-\d+)?)[\s_\-]+",
+                        re.IGNORECASE)
 # The same id on its own: what a product id sent for a pack must look like.
-ANY_PRODUCT_ID = re.compile(r"(?:[a-z]{2}\d{5,}(?:-\d+)?|im\d{5,}(?:-\d+)?|daz_3d_\d+)", re.IGNORECASE)
+ANY_PRODUCT_ID = re.compile(r"(?:[a-z]{2}\d{5,}(?:-\d+)?|im\d{5,}(?:-\d+)?|daz_3d_\d+|\d{5,}(?:-\d+)?)",
+                            re.IGNORECASE)
 
 
 def product_id_of(name: str) -> str | None:
