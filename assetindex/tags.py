@@ -19,7 +19,9 @@ from typing import Annotated, Protocol
 from fastapi import Body, Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from assetindex import classify
+from assetindex import caption_job, classify
+from assetindex.caption import load_config
+from assetindex.classify import STYLES, TAG_RULES, VIEWS, theme_words  # noqa: F401 (VIEWS, STYLES re-exported)
 from assetindex.config import Settings
 from assetindex.caption_job import LOCK_NAME  # the model's lock, which organizing holds too
 from assetindex.embedding import EmbedError
@@ -28,10 +30,6 @@ from assetindex.scanlock import is_scan_running
 
 log = logging.getLogger(__name__)
 
-VIEWS = ("俯视", "等距", "横版", "第一人称", "第三人称", "不限")
-STYLES = ("写实", "卡通", "像素", "低多边形", "风格化", "手绘", "其他")
-MAX_THEMES = 5
-MAX_THEME_CHARS = 12
 ANSWER_TOKENS = 1500  # 200 was cut short when "auto" landed on a model that reasons first
 ANSWER_SHOWN = 80  # chars of an answer without JSON kept in its error: why it went wrong
 MAX_PATHS = 5000
@@ -70,11 +68,7 @@ class Asker(Protocol):
 def build_prompt(facts: str) -> str:
     return (
         "你在给一个游戏美术素材库打标签。下面是一个素材包的信息，附图是包里几张图拼成的预览（可能没有）。\n"
-        f"视角：它最适合哪种游戏视角，只能选一个：{'、'.join(VIEWS)}。"
-        "3D 场景、道具、角色多数各种视角都能用，看不出明确限制就填「不限」；"
-        "2D 图块、精灵图要看画法：从正上方或斜上方画的是俯视，侧面画的是横版，45 度菱形格是等距。\n"
-        f"画风：只能选一个：{'、'.join(STYLES)}。\n"
-        f"题材：1 到 {MAX_THEMES} 个词，用顿号分隔，比如「蒸汽朋克、维多利亚、城市」「中世纪、地牢」「科幻、太空站」。\n\n"
+        f"{TAG_RULES}\n"
         '只输出一个 JSON，不要别的文字：{"view": "视角", "style": "画风", "themes": "题材"}\n\n'
         f"素材包信息：\n{facts}\n\n"
         "再说一次：直接回答，只输出那一个 JSON。"
@@ -91,12 +85,10 @@ def parse_tags(text: str) -> Tags:
     if not isinstance(data, dict):
         raise ValueError("回答不是 JSON 对象")
     view, style, themes = data.get("view"), data.get("style"), data.get("themes")
-    words = themes.replace(",", "、").replace("，", "、").split("、") if isinstance(themes, str) else []
-    words = [w.strip()[:MAX_THEME_CHARS] for w in words if w.strip()]
     return Tags(
         view=view if view in VIEWS else "不限",
         style=style if style in STYLES else "其他",
-        themes=tuple(dict.fromkeys(words))[:MAX_THEMES],
+        themes=theme_words(themes),
     )
 
 
@@ -200,8 +192,17 @@ def run_tags(
 
 
 def request_job(data_dir: Path, root: str, paths: list[str]) -> None:
+    _request(data_dir, {"root": root, "paths": paths})
+
+
+def request_untagged(data_dir: Path, scope: caption_job.Scope) -> None:
+    """Every analysed pack under the scope without tags; the captioner lists them."""
+    _request(data_dir, {"root": scope.root, "prefix": scope.prefix, "untagged": True})
+
+
+def _request(data_dir: Path, job: dict) -> None:
     (data_dir / STOP_NAME).unlink(missing_ok=True)
-    write_json_atomic(data_dir / REQUEST_NAME, {"root": root, "paths": paths})
+    write_json_atomic(data_dir / REQUEST_NAME, job)
 
 
 def take_job(data_dir: Path) -> dict | None:
@@ -242,8 +243,11 @@ def read_status(data_dir: Path) -> dict:
 
 
 class TagRequest(BaseModel):
+    """Given packs (paths), or with no paths every analysed pack under `prefix` still without tags."""
+
     root: str
-    paths: list[Annotated[str, Field(min_length=1, max_length=1000)]] = Field(min_length=1, max_length=MAX_PATHS)
+    paths: list[Annotated[str, Field(min_length=1, max_length=1000)]] | None = Field(None, min_length=1, max_length=MAX_PATHS)
+    prefix: str = Field("", max_length=1000)
 
 
 def add_tag_routes(app: FastAPI, settings: Settings, page_request: Callable) -> None:
@@ -255,9 +259,21 @@ def add_tag_routes(app: FastAPI, settings: Settings, page_request: Callable) -> 
     def api_tag(body: Annotated[TagRequest, Body()]) -> dict:
         if body.root not in settings.roots:
             raise HTTPException(422, "没有这个根目录")
-        if any(p.startswith("/") or ".." in p.split("/") for p in body.paths):
+        if body.paths is not None and any(p.startswith("/") or ".." in p.split("/") for p in body.paths):
             raise HTTPException(422, "路径要是根目录下的相对路径")
-        request_job(settings.data_dir, body.root, body.paths)
+        if not load_config(settings.data_dir).active:
+            raise HTTPException(409, "打标签要用看图模型：先在「设置 › 看图模型」里设置好接口")
+        status = read_status(settings.data_dir)
+        if status["running"] or status["requested"]:
+            raise HTTPException(409, "已经有一个打标签任务在跑")
+        if body.paths is not None:
+            request_job(settings.data_dir, body.root, body.paths)
+        else:
+            try:
+                scope = caption_job.parse_scope({"root": body.root, "prefix": body.prefix}, settings.roots)
+            except ValueError as err:
+                raise HTTPException(422, str(err)) from None
+            request_untagged(settings.data_dir, scope)
         return read_status(settings.data_dir)
 
     @app.post("/api/organize/tags/stop", dependencies=[Depends(page_request)])

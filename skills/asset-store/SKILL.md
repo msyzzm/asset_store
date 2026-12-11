@@ -25,7 +25,7 @@ python scripts/asset_store.py tasks
    - 每条有 `category`（分类路径）、`dim`（2D/3D/audio）、`engine`（unreal/unity/daz，不知道时为空；daz 是 DAZ Studio 的产品包，下载后要用 DAZ 的安装工具装进内容目录才能用）、`caption`（画面描述）、`tags`（打过标签才有：`view` 视角、`style` 画风、`themes` 题材）、`files`、`size`、`hits`（命中的几个文件）、`links`。
    - `--category 02_3D/Environments` 只看某个分类；分类有 `01_2D/*`、`02_3D/*`、`03_Audio/*`、`04_Tools/*`、`05_Reference`。
    - `--view` 只留这个视角的包：`俯视 等距 横版 第一人称 第三人称 不限`；`--style` 只留这个画风的包：`写实 卡通 像素 低多边形 风格化 手绘 其他`。
-   - 标签只打了一小部分包，没打标签的包会被 `--view`/`--style` 直接筛掉。先不带这两个选项搜一次；结果太多、又只要 2D 素材时再用它们缩小范围，找 3D 素材时不要用。3D 场景和道具大多什么视角都能用（标签是「不限」），不要因为名字里没有"俯视"就排除。拿不准时用 `thumb` 看预览图。
+   - 不是每个包都有标签，没打标签的包会被 `--view`/`--style` 直接筛掉。先不带这两个选项搜一次；结果太多、又只要 2D 素材时再用它们缩小范围，找 3D 素材时不要用。3D 场景和道具大多什么视角都能用（标签是「不限」），不要因为名字里没有"俯视"就排除。拿不准时用 `thumb` 看预览图。
    - 想看文件夹包里有什么，用 `search 包名的一段 --mode text`。
 1. **搜文件**：`python scripts/asset_store.py search 火焰 爆炸 --limit 10`
    - 多个词之间是"并且"的关系，中英文都可以，例如 `sword icon`、`剑`。
@@ -113,7 +113,7 @@ python scripts/asset_store.py tasks
 - `retarget --root nas 路径 01_2D/UI/新名字`：改目标并接受（分类用 `organize` 返回的 `categories`）。目标写 `_待删除/名字` 就是马上移进 `_待删除`。
 - 返回里 `moving` 为 true 表示已开始移动；进度看 `moves`。
 - `keep`（重复的包改为保留这一份）、`split`（文件夹里每个子文件夹各算一个包）、`join`（整个文件夹算一个包）、`unsplit`（撤销拆开）。
-- `tag --root nas 包路径…` 让模型给包打视角、画风、题材标签（也占模型）。
+- `tag --root nas 包路径…` 让模型给包打视角、画风、题材标签（也占模型）。不给包路径：给已分析过、还没标签的包全部补打（可加 `--prefix 文件夹`）。整理分析给每个包提议时会一起打标签，不用再单独打。
 
 **动 NAS 上的文件、改服务器：每次都要用户明确同意**
 - `move apply --root nas`：把已接受但还没移动的包（比如上次移动出错、被停止，或当时 NAS 只读）移到目标位置。`move-plan --root nas` 看有哪些和 `problems`（移不了的原因）。
@@ -182,7 +182,7 @@ GET 请求不需要认证。POST 请求要带请求头 `X-Requested-With: anythi
 | 整理建议 | `GET /api/organize/units?root=&show=proposed&category=&q=&limit=&offset=`；包的图片 `GET /api/organize/units/pictures?root=&path=` |
 | 审核建议 | `POST /api/organize/units/decide` `{"root","paths":[…],"action":"accept"}`、`/units/accept-all` `{"root","show","category","q"}`、`/units/target` `{"root","path","target"}`、`/units/keep`、`/api/organize/split`、`/join`、`/unsplit` `{"root","path"}` |
 | 文件任务 | `GET /api/organize/moves`；预览 `GET /api/organize/moves/plan?root=`、`/trash?root=`、`/locked?root=`；开始 `POST /api/organize/moves` `{"action":"apply","root":"nas"}`（undo 加 `journal`，unpack 加 `password`，verify/repair/lift 加 `paths`）；停止 `POST /api/organize/moves/stop` |
-| 打标签 | `GET /api/organize/tags`；`POST /api/organize/tags` `{"root","paths":[…]}`；`POST /api/organize/tags/stop` |
+| 打标签 | `GET /api/organize/tags`；`POST /api/organize/tags` `{"root","paths":[…]}` 或 `{"root","prefix"}`（已分析、没标签的全部）；`POST /api/organize/tags/stop` |
 | 设置 | `GET /api/settings/caption`、`/api/settings/embedding`；修改 `PUT` 同一地址，body 为要改的字段；测试 `POST …/test` |
 | 更新 | `GET /api/update`；`POST /api/update` `{"action":"check"}` 或 `{"action":"update"}`；`POST /api/update/stop` |
 

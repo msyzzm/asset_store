@@ -102,6 +102,9 @@ function renderJob(data) {
   $('o-start').hidden = busy;
   $('o-start').disabled = !data.model_ready;
   $('o-stop').hidden = !busy;
+  const untagged = data.untagged?.[$('o-form').root.value] ?? 0;
+  $('o-tag').textContent = untagged ? `补打标签（${untagged} 个）` : '补打标签';
+  $('o-tag').disabled = !data.model_ready || !untagged;
   const bar = $('o-bar');
   bar.hidden = !job.running || !job.total;
   bar.max = Math.max(1, job.total);
@@ -341,6 +344,16 @@ function init() {
       $('o-status').textContent = `没能开始：${err.message}`;
     }
     refresh();
+  });
+  $('o-tag').addEventListener('click', async () => {
+    const form = $('o-form');
+    try {
+      await post('/api/organize/tags', { root: form.root.value, prefix: form.prefix.value.trim() });
+      $('o-status').textContent = '打标签已提交，进度看左下角的「打标签」。';
+      if (typeof refreshFilesBar === 'function') refreshFilesBar();
+    } catch (err) {
+      $('o-status').textContent = `没能开始打标签：${err.message}`;
+    }
   });
   $('o-stop').addEventListener('click', async () => {
     $('o-status').textContent = '正在停止（等当前这个包问完）…';

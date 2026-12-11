@@ -32,6 +32,8 @@
           <label class="check"><input name="redo" type="checkbox"> 没确认的建议也重新问一遍</label>
           <button id="o-start" class="btn" type="submit">开始分析</button>
           <button id="o-stop" class="btn secondary" type="button" hidden>停止</button>
+          <button id="o-tag" class="btn secondary" type="button" disabled
+            title="给已经分析过、还没有视角和画风标签的包打标签，每个包问一次看图模型。还没分析的包不用：分析时标签会一起出来">补打标签</button>
         </form>
         <progress id="o-bar" class="org-bar" max="1" value="0" hidden></progress>
         <p id="o-status" class="org-status" aria-live="polite"></p>

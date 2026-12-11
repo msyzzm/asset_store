@@ -8,6 +8,7 @@ from PIL import Image
 
 from assetindex import packs, tags
 from assetindex.archive_index import index_archives
+from assetindex.caption import CaptionConfig, save_config
 from assetindex.config import Settings
 from assetindex.db import connect
 from assetindex.embedding import EmbedError
@@ -148,9 +149,38 @@ def test_the_captioner_refuses_a_bad_request_or_a_missing_model(lib):
 def test_the_page_asks_for_tags_and_sees_the_status(lib):
     _, settings = lib
     client = TestClient(create_app(settings))
+    save_config(settings.data_dir, CaptionConfig(base_url="http://127.0.0.1:9/v1", model="m"))
 
     assert client.post("/api/organize/tags", json={"root": "art", "paths": [CITY]}, headers=PAGE).status_code == 202
     assert tags.take_job(settings.data_dir) == {"root": "art", "paths": [CITY]}
     assert client.post("/api/organize/tags", json={"root": "x", "paths": [CITY]}, headers=PAGE).status_code == 422
     assert client.post("/api/organize/tags", json={"root": "art", "paths": []}, headers=PAGE).status_code == 422
     assert client.get("/api/organize/tags").json()["running"] is False
+
+
+def test_the_page_tags_every_untagged_pack_under_a_folder(lib):
+    _, settings = lib
+    client = TestClient(create_app(settings))
+    body = {"root": "art", "prefix": "02_3D"}
+
+    assert client.post("/api/organize/tags", json=body, headers=PAGE).status_code == 409  # no vision model yet
+    save_config(settings.data_dir, CaptionConfig(base_url="http://127.0.0.1:9/v1", model="m"))
+    assert client.post("/api/organize/tags", json=body, headers=PAGE).status_code == 202
+    assert tags.take_job(settings.data_dir) == {"root": "art", "prefix": "02_3D", "untagged": True}
+    assert client.post("/api/organize/tags", json={"root": "x", "prefix": ""}, headers=PAGE).status_code == 422
+
+
+def test_the_captioner_tags_the_untagged_packs_it_lists_itself(lib, monkeypatch):
+    from assetindex import cli, organize
+
+    conn, settings = lib
+    organize.refresh_units(conn, "art")
+    conn.execute("UPDATE organize_units SET status = 'proposed'")
+    conn.commit()
+    save_config(settings.data_dir, CaptionConfig(base_url="http://127.0.0.1:9/v1", model="m"))
+    asked = []
+    monkeypatch.setattr(tags, "run_tags", lambda conn, settings, root, paths, *a, **k: asked.append(paths) or tags.TagStatus())
+
+    cli._run_tags(settings, {"root": "art", "prefix": "02_3D/Props", "untagged": True})
+
+    assert asked == [[GEARS]]

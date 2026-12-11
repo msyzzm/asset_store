@@ -123,6 +123,8 @@ class FakeEmbedServer:
             )
             if '"caption"' in prompt and url:  # also asked to describe the picture
                 answer = {**answer, "caption": "一团红色的火焰" if red else "一块蓝色的冰晶", "keywords": "火焰、红色"}
+            if '"view"' in prompt:  # the same answer tags the pack
+                answer = {**answer, "view": "俯视", "style": "像素", "themes": "火焰、魔法"}
             content = "好的：" + json.dumps(answer, ensure_ascii=False)
         elif url is not None:
             content = "<think>看一下</think>一团红色的火焰特效\n火焰、红色、特效" if red else "一块蓝色的冰晶\n冰、蓝色"

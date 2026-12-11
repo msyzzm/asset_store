@@ -11,7 +11,7 @@ import json
 import re
 import sqlite3
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 
 from PIL import Image
@@ -51,12 +51,33 @@ _JUNK_SOURCE = re.compile(
 )  # "127327921", "(12)": says nothing about the content
 
 
+# Pack tags (assetindex/tags.py), asked in the same answer as the category: one call a pack.
+VIEWS = ("俯视", "等距", "横版", "第一人称", "第三人称", "不限")
+STYLES = ("写实", "卡通", "像素", "低多边形", "风格化", "手绘", "其他")
+MAX_THEMES = 5
+MAX_THEME_CHARS = 12
+TAG_RULES = (
+    f"视角：它最适合哪种游戏视角，只能选一个：{'、'.join(VIEWS)}。"
+    "3D 场景、道具、角色多数各种视角都能用，看不出明确限制就填「不限」；"
+    "2D 图块、精灵图要看画法：从正上方或斜上方画的是俯视，侧面画的是横版，45 度菱形格是等距。\n"
+    f"画风：只能选一个：{'、'.join(STYLES)}。\n"
+    f"题材：1 到 {MAX_THEMES} 个词，用顿号分隔，比如「蒸汽朋克、维多利亚、城市」「中世纪、地牢」「科幻、太空站」。\n"
+)
+
+
+def theme_words(themes: object) -> tuple[str, ...]:
+    words = themes.replace(",", "、").replace("，", "、").split("、") if isinstance(themes, str) else []
+    words = [w.strip()[:MAX_THEME_CHARS] for w in words if w.strip()]
+    return tuple(dict.fromkeys(words))[:MAX_THEMES]
+
+
 @dataclass(frozen=True)
 class Proposal:
     category: str
     name: str
     reason: str
     caption: str = ""  # the picture described, when asked for (one-file packs without one)
+    tags: tuple[str, str, tuple[str, ...]] | None = None  # (view, style, themes); None if not given whole
 
 
 def under(path: str) -> tuple[str, str]:
@@ -217,7 +238,7 @@ def _file_picture(settings: Settings, rows: list[sqlite3.Row]) -> tuple[bytes | 
 
 def build_prompt(facts: str, with_caption: bool = False) -> str:
     menu = "\n".join(f"{path}  {desc}" for path, desc in CATEGORIES)
-    fields = '{"category": "分类路径", "name": "名字", "reason": "一句话理由"}'
+    fields = '{"category": "分类路径", "name": "名字", "reason": "一句话理由", "view": "视角", "style": "画风", "themes": "题材"}'
     caption = ""
     if with_caption:  # the same answer then also fills the card's 看图描述
         fields = fields[:-1] + ', "caption": "画面描述", "keywords": "关键词"}'
@@ -233,6 +254,7 @@ def build_prompt(facts: str, with_caption: bool = False) -> str:
         "比如「Modern Assassin - 现代女刺客角色」。"
         "只有从包里的文件名或原名能确认作者或商店（比如 Brushify、Synty）时，才写成「作者 - 内容」；"
         "不要写引擎名（UE、Unity）、下载网站名或文件夹名。\n\n"
+        f"再给它打标签。{TAG_RULES}\n"
         f"{caption}只输出一个 JSON，不要别的文字：{fields}\n\n"
         f"素材包信息：\n{facts}\n\n"
         "再说一次：直接回答，只输出那一个 JSON。"
@@ -267,7 +289,17 @@ def parse_answer(text: str) -> Proposal:
         name=name,
         reason=" ".join(reason.split())[:200],
         caption=_caption_of(data),
+        tags=_tags_of(data),
     )
+
+
+def _tags_of(data: dict) -> tuple[str, str, tuple[str, ...]] | None:
+    """Only a valid view and style count: a pack with half an answer stays untagged, so
+    the tag button picks it up later, rather than being stored as 不限/其他."""
+    view, style = data.get("view"), data.get("style")
+    if view not in VIEWS or style not in STYLES:
+        return None
+    return view, style, theme_words(data.get("themes"))
 
 
 def _caption_of(data: dict) -> str:
@@ -416,7 +448,7 @@ def read_answer(conn: sqlite3.Connection, model: str, question: Question, answer
     if question.card is not None and proposal.caption:
         save_caption(conn, question.card, model, proposal.caption, None)
     name = clean_name(proposal.name, question.original, question.is_dir)
-    return Proposal(proposal.category, name, proposal.reason, proposal.caption)
+    return replace(proposal, name=name)
 
 
 def classify_unit(

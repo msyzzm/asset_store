@@ -306,7 +306,9 @@ async function loadFacets() {
   }));
   $('f-view').append(...facets.views.map((v) => option(v.value, `${v.value}（${v.count}）`)));
   $('f-style').append(...facets.styles.map((s) => option(s.value, `${s.value}（${s.count}）`)));
-  $('f-note').textContent = `标签只有打过的 ${facets.tagged} 个包有`;
+  // View and style only find tagged packs: say how many, and where to tag the rest.
+  $('f-note').replaceChildren(`视角、画风只筛已打标签的 ${facets.tagged} 个包，`,
+    el('a', { href: '/organize.html' }, ['去「整理」补打']));
   showView();  // the URL's choices, now that their options exist
 }
 

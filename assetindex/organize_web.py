@@ -255,6 +255,8 @@ def add_organize_routes(app: FastAPI, settings: Settings, get_conn: Callable, pa
             "categories": [{"path": p, "description": d} for p, d in CATEGORIES],
             "targets": [UNSORTED, DUPLICATES, TO_DELETE],  # folders outside the scheme a pack can go to
             "model_ready": load_config(data_dir).active,
+            # analysed packs without tags, for the tag button (unanalysed ones get theirs with the analysis)
+            "untagged": {r: len(organize.untagged(conn, caption_job.Scope(r))) for r in sorted(settings.roots)},
         }
 
     @app.get("/api/organize/units")

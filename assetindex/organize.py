@@ -23,7 +23,7 @@ from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path, PurePosixPath
 
-from assetindex import caption_job
+from assetindex import caption_job, tags
 from assetindex.caption import CaptionClient, CaptionConfig
 from assetindex.caption_job import Scope
 from assetindex.classify import (
@@ -247,6 +247,23 @@ def to_classify(conn: sqlite3.Connection, scope: Scope) -> list[sqlite3.Row]:
     return [r for r in rows if not _is_note(r) and not r["path"].startswith(aside)]
 
 
+def untagged(conn: sqlite3.Connection, scope: Scope) -> list[str]:
+    """Analysed packs in scope without tags (analysed before tags came with the answer, or
+    whose answer left them out): the tag button's list. Packs not analysed yet get their
+    tags with their analysis, so they are not here."""
+    where, params = _in_scope(scope)
+    rows = conn.execute(
+        f"""
+        SELECT path, is_dir, size FROM organize_units u WHERE {where} AND dup_of IS NULL AND status != 'todo'
+          AND NOT EXISTS (SELECT 1 FROM pack_tags t WHERE t.root = u.root AND t.path = u.path)
+        ORDER BY path
+        """,
+        params,
+    ).fetchall()
+    aside = (DUPLICATES + "/", TO_DELETE + "/")
+    return [r["path"] for r in rows if not _is_note(r) and not r["path"].startswith(aside)]
+
+
 def never_asked(conn: sqlite3.Connection, scope: Scope) -> int:
     """Packs in scope waiting for their first proposal; ones the model failed on wait
     for someone to start an analysis."""
@@ -419,6 +436,9 @@ class _Run:
             self.failed(path, err)
             return False
         save_proposal(self.conn, self.root, path, proposal.category, proposal.name, proposal.reason, self.config.model)
+        if proposal.tags is not None:
+            view, style, themes = proposal.tags
+            tags.save_tags(self.conn, self.root, path, tags.Tags(view, style, themes), self.config.model)
         self.consecutive = 0
         self.status = replace(self.status, done=self.status.done + 1)
         return False

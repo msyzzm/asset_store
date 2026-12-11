@@ -457,3 +457,25 @@ def test_packs_already_set_aside_are_not_sorted_again(lib, server):
 
     rows = _rows(conn)
     assert rows["_待删除/Old Pack"]["status"] == "todo" and rows["_Duplicates/Copy Pack"]["status"] == "todo"
+
+
+def test_analysis_tags_each_pack_with_the_same_answer(lib, server):
+    conn, settings, _ = lib
+
+    run_analysis(conn, settings, Scope("lib"), _config(server))
+
+    tagged = {r[0]: (r[1], r[2]) for r in conn.execute("SELECT path, view, style FROM pack_tags")}
+    assert tagged["2D/Fire Pack"] == ("俯视", "像素") and "Audio/boom.wav" in tagged
+    asked = [r["body"]["messages"][0]["content"][0]["text"] for r in server.requests if "messages" in r["body"]]
+    assert all("你在给一个游戏美术素材库打标签" not in p for p in asked)  # no second, tag-only question
+
+
+def test_untagged_lists_analysed_packs_without_tags_only(lib, server):
+    conn, settings, _ = lib
+    refresh_units(conn, "lib")
+    assert organize.untagged(conn, Scope("lib")) == []  # never analysed: the analysis tags them
+    run_analysis(conn, settings, Scope("lib"), _config(server))
+    conn.execute("DELETE FROM pack_tags WHERE path IN ('2D/Ice Pack', 'Audio/boom.wav')")
+
+    assert organize.untagged(conn, Scope("lib")) == ["2D/Ice Pack", "Audio/boom.wav"]  # the duplicate is left out
+    assert organize.untagged(conn, Scope("lib", "Audio")) == ["Audio/boom.wav"]

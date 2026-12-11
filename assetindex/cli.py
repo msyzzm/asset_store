@@ -579,7 +579,9 @@ def _run_tags(settings: Settings, raw: dict) -> None:
         except OSError as err:
             log.warning("cannot write tags status: %r", err)
 
-    root, paths = raw.get("root"), raw.get("paths")
+    root, paths, prefix = raw.get("root"), raw.get("paths"), raw.get("prefix", "")
+    if raw.get("untagged") is True and isinstance(prefix, str):
+        paths = []  # listed below, once the database is open
     if root not in settings.roots or not isinstance(paths, list) or not all(isinstance(p, str) for p in paths):
         report(tags.TagStatus(error="请求格式不对", finished=time.time()))
         return
@@ -589,6 +591,8 @@ def _run_tags(settings: Settings, raw: dict) -> None:
         return
     conn = connect(settings.db_path)
     try:
+        if raw.get("untagged") is True:
+            paths = organize.untagged(conn, caption_job.Scope(root, prefix))
         patience = tags.Patience(config.retries, config.retry_wait, config.max_failures)
         final = tags.run_tags(conn, settings, root, paths, CaptionClient(config), config.model,
                               should_stop=lambda: tags.stop_requested(data_dir), report=report, patience=patience)

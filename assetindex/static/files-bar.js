@@ -53,6 +53,7 @@ async function refreshTagRow() {
     row.hidden = !busy && !s.finished;  // never run: no row
     row.classList.toggle('busy', busy);
     row.classList.toggle('failed', !busy && Boolean(s.error));
+    $('tags-task-stop').hidden = !busy;
     setTaskText($('tags-task-text'), tagText(s));
     setBar($('tags-task-bar'), s.running, s.done + s.failed, s.total);
     return busy;
@@ -68,4 +69,17 @@ async function refreshFilesBar() {
   filesBar.timer = setTimeout(refreshFilesBar, moving || tagging ? FILES_POLL_MS : FILES_IDLE_POLL_MS);
 }
 
+async function stopTags() {
+  $('tags-task-stop').hidden = true;
+  try {
+    const resp = await fetch('/api/organize/tags/stop', { method: 'POST', headers: { 'X-Requested-With': 'fetch' } });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    setTaskText($('tags-task-text'), '正在停止：打完手上这个包就停…');
+  } catch (err) {
+    $('tags-task-stop').hidden = false;
+    setTaskText($('tags-task-text'), `没能停止：${err.message}`);
+  }
+}
+
+$('tags-task-stop').addEventListener('click', stopTags);
 refreshFilesBar();

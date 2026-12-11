@@ -307,3 +307,19 @@ def test_unusable_answer_is_an_item_problem(library, settings, server):
 )
 def test_file_packs_get_names_their_previews_cannot_mix_up(name, taken, expected):
     assert target_for("C", name, False, taken) == expected
+
+
+def test_the_analysis_asks_for_tags_in_the_same_answer():
+    prompt = build_prompt("facts")
+    assert '"view"' in prompt and '"style"' in prompt and '"themes"' in prompt and "俯视" in prompt
+    with_caption = build_prompt("facts", with_caption=True)
+    assert '"caption"' in with_caption and '"view"' in with_caption
+
+
+def test_tags_in_the_answer_are_kept_only_when_whole():
+    said = '{"category": "01_2D/VFX", "name": "x", "reason": "r", "view": "俯视", "style": "像素", "themes": "地牢、 中世纪"}'
+    assert parse_answer(said).tags == ("俯视", "像素", ("地牢", "中世纪"))
+    # Missing or made-up view/style: no tags (the pack stays untagged and can be tagged later), the proposal stands.
+    assert parse_answer('{"category": "01_2D/VFX", "name": "x", "reason": "r"}').tags is None
+    odd = parse_answer('{"category": "01_2D/VFX", "name": "x", "reason": "r", "view": "鸟瞰", "style": "像素"}')
+    assert odd.tags is None and odd.category == "01_2D/VFX"

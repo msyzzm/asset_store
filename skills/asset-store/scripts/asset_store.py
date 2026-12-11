@@ -338,7 +338,9 @@ def cmd_tags(args):
 
 
 def cmd_tag(args):
-    return _json(args, "/api/organize/tags", body={"root": args.root, "paths": args.paths})
+    if args.paths:
+        return _json(args, "/api/organize/tags", body={"root": args.root, "paths": args.paths})
+    return _json(args, "/api/organize/tags", body={"root": args.root, "prefix": args.prefix})
 
 
 def cmd_tag_stop(args):
@@ -471,9 +473,10 @@ def _admin_parsers(sub) -> None:
     sub.add_parser("move-stop", help="stop the running file job after the pack it is on").set_defaults(func=cmd_move_stop)
 
     sub.add_parser("tags", help="the tagging job (view, style, themes of packs)").set_defaults(func=cmd_tags)
-    p = sub.add_parser("tag", help="tag these packs with the model (view, style, themes)")
+    p = sub.add_parser("tag", help="tag these packs with the model (view, style, themes); no paths: every analysed pack still untagged")
     p.add_argument("--root", required=True)
-    p.add_argument("paths", nargs="+")
+    p.add_argument("--prefix", default="", help="with no paths: only under this folder")
+    p.add_argument("paths", nargs="*")
     p.set_defaults(func=cmd_tag)
     sub.add_parser("tag-stop", help="stop the tagging job").set_defaults(func=cmd_tag_stop)
 

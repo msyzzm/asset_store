@@ -432,3 +432,16 @@ def test_a_folder_takes_its_preview_picture_as_cover_and_shows_it_first(env, tmp
 
     assert _thumb_id(conn, "kit", "Kit", True, {}) == ids["Kit/Preview.png"]
     assert [p["name"] for p in _pictures(conn, "kit", "Kit", True, [])] == ["Preview.png", "Models/a.png"]
+
+
+def test_the_page_counts_analysed_packs_without_tags(env, conn):
+    client, settings = env
+    assert client.get("/api/organize").json()["untagged"] == {"lib": 0}  # not analysed yet
+    _analyze(client, settings)
+    assert client.get("/api/organize").json()["untagged"] == {"lib": 0}  # tagged with the analysis
+    conn.execute("DELETE FROM pack_tags")
+    conn.commit()
+    assert client.get("/api/organize").json()["untagged"] == {"lib": 2}  # Fire Pack, Ice Pack; not the copy
+
+    assert client.post("/api/organize/tags", headers=PAGE, json={"root": "lib"}).status_code == 202
+    assert client.post("/api/organize/tags", headers=PAGE, json={"root": "lib"}).status_code == 409  # one at a time

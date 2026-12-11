@@ -91,6 +91,10 @@ const TASK_ROWS = `
     <span class="task-name">打标签</span>
     <span id="tags-task-text" class="task-text" aria-live="polite"></span>
     <progress id="tags-task-bar" class="task-bar" max="1" value="0" hidden></progress>
+    <span class="task-actions">
+      <button id="tags-task-stop" class="link-btn" type="button" hidden>停止</button>
+      <a class="link-btn task-open" href="/organize.html" title="在「整理 › 待审建议」给已分析、还没标签的包打标签">打开</a>
+    </span>
   </div>`;
 
 function navItem(page, current) {
