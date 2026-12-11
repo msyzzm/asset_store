@@ -1,41 +1,31 @@
 /* Asset library. The art is the content: thumbnails sit in dark, neutral viewport wells
    (with a transparency checker, so glows and alpha sprites read as they will in a game),
-   framed by quiet light chrome. The one accent is the editor "selected" orange. */
+   framed by dark chrome. One blue accent, after the agent2api panel. */
 :root {
-  --bg: #e8e9eb;          /* page: cool neutral, not paper */
-  --surface: #f6f7f8;     /* header, dialogs */
-  --text: #1c1d20;
-  --muted: #5f636b;
-  --border: #d3d5d9;
-  --accent: #a65300;      /* actions and links: dark amber, readable on light */
+  color-scheme: dark;
+  --bg: #09090b;          /* page */
+  --surface: #18181b;     /* menu, dialogs, cards */
+  --surface-2: #27272a;   /* inputs, chosen tab */
+  --hover: rgb(255 255 255 / 0.06);
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --side-text: #c0c4cf;   /* menu items */
+  --border: #2f2f33;
+  --accent: #3b82f6;      /* links, marks, outlines: readable as text on the dark */
+  --accent-fill: #2563eb; /* filled buttons and the chosen menu item, under white text */
   --accent-text: #ffffff;
-  --select: #c46200;      /* hover / focus / chosen: an engine's selection outline (3:1+ on the page) */
-  --thumb-bg: #383a3f;    /* viewport well */
-  --checker: #3f4248;
-  --well-text: #a9adb5;
-  --danger: #c43d2b;
-  --busy: #f08a24;
-  --radius: 6px;
+  --select: #3b82f6;      /* hover / focus / chosen */
+  --chip: rgb(59 130 246 / 0.15);
+  --chip-text: #93b4f8;
+  --thumb-bg: #27272a;    /* viewport well */
+  --checker: #2e2e33;
+  --well-text: #8b8b94;
+  --danger: #f87171;
+  --busy: #3b82f6;
+  --warn: #f59e0b;
+  --radius: 10px;
   --num: "Bahnschrift", "DIN Alternate", "Segoe UI Variable Text", system-ui, sans-serif;
-  --ui: "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1e1f22;
-    --surface: #26282c;
-    --text: #e6e7ea;
-    --muted: #9a9ea6;
-    --border: #383a40;
-    --accent: #ffa64d;
-    --accent-text: #1c1d20;
-    --select: #ff9f3d;
-    --thumb-bg: #2c2e33;
-    --checker: #32353a;
-    --well-text: #8d919a;
-    --danger: #ee7a66;
-    --busy: #ff9f3d;
-  }
+  --ui: "Public Sans", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -55,7 +45,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--surface);
+  background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
 
@@ -63,7 +53,7 @@ body {
   display: flex;
   gap: 12px;
   align-items: center;
-  padding: 12px 20px 8px;
+  padding: 16px 28px 12px;
 }
 
 .bar h1 { margin: 0 4px 0 0; font-size: 19px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
@@ -73,35 +63,37 @@ body {
   padding: 0 12px;
   font: inherit;
   color: var(--text);
-  background: var(--bg);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
 
 .bar #q { flex: 1; min-width: 0; font-size: 15px; }
-.bar #q:focus-visible { outline: 2px solid var(--select); outline-offset: -1px; border-color: transparent; background: var(--surface); }
+.bar #q:focus-visible { outline: 2px solid var(--select); outline-offset: -1px; border-color: transparent; }
 
 /* Results by pack or by file: a two-part switch beside the search box. */
 .views {
   flex: none;
   display: inline-flex;
+  gap: 2px;
   height: 40px;
+  padding: 3px;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  overflow: hidden;
 }
 .view-btn {
   padding: 0 14px;
   font: inherit;
   font-size: 14px;
   color: var(--muted);
-  background: var(--bg);
+  background: none;
   border: 0;
+  border-radius: 7px;
   cursor: pointer;
 }
-.view-btn + .view-btn { border-left: 1px solid var(--border); }
 .view-btn:hover { color: var(--text); }
-.view-btn[aria-pressed="true"] { color: var(--text); font-weight: 600; background: var(--surface); box-shadow: inset 0 -2px 0 var(--select); }
+.view-btn[aria-pressed="true"] { color: var(--text); font-weight: 600; background: var(--surface-2); }
 .view-btn:focus-visible { outline: 2px solid var(--select); outline-offset: -2px; }
 
 /* A pack's 2D/3D, style and view, before its size. */
@@ -115,10 +107,20 @@ body {
   border-radius: 4px;
 }
 
-.kinds {
+/* Kinds on the left, the pack filters on the right, in one row under the search. */
+.bar-filters {
   display: flex;
-  gap: 2px;
-  padding: 0 14px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 0 28px 12px;
+}
+
+.kinds {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 8px;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -128,20 +130,20 @@ body {
   display: inline-flex;
   gap: 6px;
   align-items: baseline;
-  padding: 6px 8px 8px;
+  padding: 5px 12px;
   font: inherit;
   font-size: 13px;
   color: var(--muted);
   background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
   cursor: pointer;
 }
 .kind .num { font-size: 12px; }
-.kind:hover { color: var(--text); }
-.kind[aria-pressed="true"] { color: var(--text); font-weight: 600; border-bottom-color: var(--select); }
-.kind:focus-visible { outline: 2px solid var(--select); outline-offset: -2px; border-radius: 4px; }
-.kinds .error { padding: 6px 8px 8px; font-size: 13px; color: var(--danger); }
+.kind:hover { color: var(--text); background: var(--hover); }
+.kind[aria-pressed="true"] { color: var(--chip-text); font-weight: 600; background: var(--chip); border-color: rgb(59 130 246 / 0.5); }
+.kind:focus-visible { outline: 2px solid var(--select); outline-offset: 1px; }
+.kinds .error { padding: 5px 0; font-size: 13px; color: var(--danger); }
 
 /* The pack page's folder and tag filters, where the file page has its kinds. */
 .filters {
@@ -149,7 +151,7 @@ body {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  padding: 0 14px 8px;
+  max-width: 100%;  /* a long folder name must not widen the page */
 }
 .filters[hidden] { display: none; }
 .filters select {
@@ -159,7 +161,7 @@ body {
   font: inherit;
   font-size: 13px;
   color: var(--text);
-  background: var(--bg);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
@@ -168,35 +170,33 @@ body {
 .filters select.on { border-color: var(--select); box-shadow: inset 0 -2px 0 var(--select); font-weight: 600; }
 .filters-note { font-size: 12px; color: var(--muted); }
 
-/* ---- what the background jobs are doing: one card each, name and actions on top ---- */
+/* ---- what the background jobs are doing: one small card each, in the menu's foot ---- */
 .tasks {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-  gap: 8px;
-  margin: 12px 20px 0;
-  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
 }
 .task {
   display: grid;
   grid-template-columns: 8px minmax(0, 1fr) auto;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto auto;
   align-items: center;
-  gap: 4px 8px;
-  min-height: 76px;
-  padding: 8px 8px 10px 12px;
+  gap: 3px 8px;
+  padding: 7px 6px 8px 10px;
   color: var(--muted);
-  background: var(--surface);
+  background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 8px;
   transition: border-color 150ms;
 }
-.task.busy { border-color: color-mix(in srgb, var(--busy) 60%, var(--border)); }
+.task.busy { border-color: color-mix(in srgb, var(--busy) 50%, var(--border)); }
 .task.failed { border-color: color-mix(in srgb, var(--danger) 60%, var(--border)); }
-.task.attention { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+.task.attention { border-color: color-mix(in srgb, var(--warn) 50%, var(--border)); }
 .task-dot { grid-column: 1; grid-row: 1; width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
 .task.busy .task-dot { background: var(--busy); animation: task-pulse 1.2s ease-in-out infinite; }
 .task.failed .task-dot { background: var(--danger); }
-.task.attention .task-dot { background: var(--accent); }
+.task.attention .task-dot { background: var(--warn); }
 .task-name { grid-column: 2; grid-row: 1; font-weight: 600; color: var(--text); white-space: nowrap; }
 .task-text {  /* at most two lines */
   grid-column: 1 / -1;
@@ -243,7 +243,7 @@ body {
 @keyframes task-pulse { 50% { opacity: 0.35; transform: scale(0.75); } }
 @media (prefers-reduced-motion: reduce) { .task.busy .task-dot { animation: none; } }
 
-.results-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 20px 0; }
+.results-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 28px 0; }
 .summary { margin: 0; color: var(--muted); }
 .sort {
   height: 30px;
@@ -251,7 +251,7 @@ body {
   font: inherit;
   font-size: 13px;
   color: var(--text);
-  background: var(--bg);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
@@ -264,7 +264,7 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
   gap: 20px 14px;
-  padding: 12px 20px 24px;
+  padding: 12px 28px 24px;
 }
 
 .card {
@@ -522,8 +522,8 @@ body {
   font-weight: 600;
   text-decoration: none;
   color: var(--accent-text);
-  background: var(--accent);
-  border: 1px solid var(--accent);
+  background: var(--accent-fill);
+  border: 1px solid var(--accent-fill);
   border-radius: var(--radius);
   cursor: pointer;
 }
@@ -582,9 +582,7 @@ body.drop-target { outline: 3px dashed var(--select); outline-offset: -6px; }
   .bar h1 { flex: 1; }
   .bar #q { order: 3; flex-basis: 100%; }
   .bar .btn { padding: 0 10px; }
-  .kinds { padding: 0 10px; }
-  .tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 10px 16px 0; }
-  .task { min-height: 70px; padding: 6px 6px 8px 10px; }
+  .bar-filters { padding: 0 16px 10px; }
   .results-bar { margin: 14px 16px 0; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; padding: 10px 16px 24px; }
 }

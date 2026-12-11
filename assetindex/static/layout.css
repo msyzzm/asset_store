@@ -1,0 +1,98 @@
+/* App shell: the menu on the left, the page beside it. Running tasks sit at the menu's foot. */
+body.app {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.side {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 12px 12px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
+.side-brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  padding: 2px 8px 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.side-logo {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: #fff;
+  background: var(--accent-fill);
+  border-radius: 9px;
+}
+
+.side-nav { display: flex; flex-direction: column; gap: 3px; }
+.nav-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--side-text);
+  text-align: left;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.nav-item svg { flex: none; }
+.nav-item:hover { color: var(--text); background: var(--hover); }
+.nav-item:focus-visible { outline: 2px solid var(--select); outline-offset: -2px; }
+.nav-item[aria-current="page"] { color: #fff; font-weight: 500; background: var(--accent-fill); }
+.nav-item[aria-expanded="true"] { color: var(--text); background: var(--surface-2); }
+
+/* Only running, failed or waiting tasks show, unless the 任务 item lists them all. */
+.side-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.side-label { padding: 0 8px; font-size: 12px; color: var(--muted); }
+.side-label .all, .side.all-tasks .side-label .running { display: none; }
+.side.all-tasks .side-label .all { display: inline; }
+.tasks-idle { margin: 0; padding: 0 8px; font-size: 12.5px; color: var(--muted); }
+.side.all-tasks .tasks-idle,
+.side-tasks:has(.task.busy, .task.failed, .task.attention) .tasks-idle { display: none; }
+.side:not(.all-tasks) .task:not(.busy, .failed, .attention) { display: none; }
+
+.content { min-width: 0; }
+
+/* ---- narrow screens: the menu becomes a strip above the page ---- */
+@media (max-width: 800px) {
+  body.app { grid-template-columns: minmax(0, 1fr); }
+  .side {
+    position: static;
+    height: auto;
+    gap: 10px;
+    padding: 10px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .side-nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .nav-item { flex: none; width: auto; }
+  .side-tasks { margin-top: 0; }
+  .side:not(.all-tasks) .side-tasks:not(:has(.task.busy, .task.failed, .task.attention)) { display: none; }
+}

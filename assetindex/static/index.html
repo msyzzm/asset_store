@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>素材库</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="layout.css">
   <!-- three.js is vendored (the server may have no internet) and only loaded when a model is opened. -->
   <script type="importmap">
     {
@@ -15,28 +16,23 @@
     }
   </script>
 </head>
-<body>
-  <header class="bar">
-    <div class="bar-main">
-      <h1>素材库</h1>
-      <input id="q" type="search" placeholder="搜索素材，比如 战士、蒸汽朋克 场景、fighter" autocomplete="off" autofocus>
-      <div class="views" role="group" aria-label="结果按什么列出">
-        <button id="view-packs" class="view-btn" type="button" aria-pressed="true" title="一个素材包一条，也按意思找">素材包</button>
-        <button id="view-files" class="view-btn" type="button" aria-pressed="false" title="一个文件一条，只按文件名和路径找">文件</button>
-      </div>
-      <a class="btn secondary" href="/external.html" title="在 Poly Haven、ambientCG 搜免费素材，选中的下载到素材库">外部素材</a>
-      <button id="upload-open" class="btn secondary" type="button" title="从这台电脑上传文件或文件夹到素材库的 _下载；也可以直接拖到页面上">上传</button>
-      <button id="settings-btn" class="btn secondary" type="button" title="看图模型和语义搜索的接口">设置</button>
+<body class="app">
+  <nav class="side" aria-label="主菜单">
+    <h1 class="side-brand">
+      <span class="side-logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg></span>
+      素材库
+    </h1>
+    <div class="side-nav">
+      <a class="nav-item" href="/" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>浏览</a>
+      <a class="nav-item" href="/external.html" title="在 Poly Haven、ambientCG 等网站搜免费素材，选中的下载到素材库"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>获取素材</a>
+      <a class="nav-item" href="/organize.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg>整理</a>
+      <button id="tasks-toggle" class="nav-item" type="button" aria-expanded="false" aria-controls="tasks" title="列出全部任务，空闲的也列出：扫描、看图描述、下载、上传都从这里开始"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg>任务</button>
+      <button id="settings-btn" class="nav-item" type="button" title="看图模型和语义搜索的接口"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>设置</button>
     </div>
-    <nav id="kinds" class="kinds" aria-label="按类型筛选"></nav>
-    <div id="pack-filters" class="filters" role="group" aria-label="按目录和标签筛选素材包" hidden>
-      <select id="f-cat" aria-label="目录"><option value="">全部目录</option></select>
-      <select id="f-view" aria-label="视角标签"><option value="">任意视角</option></select>
-      <select id="f-style" aria-label="风格标签"><option value="">任意风格</option></select>
-      <span id="f-note" class="filters-note"></span>
-    </div>
-  </header>
-  <section class="tasks" aria-label="任务">
+    <div class="side-tasks">
+      <div class="side-label"><span class="running">运行中</span><span class="all">全部任务</span></div>
+      <p class="tasks-idle">没有运行中的任务</p>
+  <section id="tasks" class="tasks" aria-label="任务">
     <div id="task-scan" class="task">
       <span class="task-dot" aria-hidden="true"></span>
       <span class="task-name">扫描</span>
@@ -110,6 +106,28 @@
       <progress id="tags-task-bar" class="task-bar" max="1" value="0" hidden></progress>
     </div>
   </section>
+    </div>
+  </nav>
+
+  <div class="content">
+  <header class="bar">
+    <div class="bar-main">
+      <input id="q" type="search" placeholder="搜索素材，比如 战士、蒸汽朋克 场景、fighter" autocomplete="off" autofocus aria-label="搜索素材">
+      <div class="views" role="group" aria-label="结果按什么列出">
+        <button id="view-packs" class="view-btn" type="button" aria-pressed="true" title="一个素材包一条，也按意思找">素材包</button>
+        <button id="view-files" class="view-btn" type="button" aria-pressed="false" title="一个文件一条，只按文件名和路径找">文件</button>
+      </div>
+    </div>
+    <div class="bar-filters">
+      <nav id="kinds" class="kinds" aria-label="按类型筛选"></nav>
+      <div id="pack-filters" class="filters" role="group" aria-label="按目录和标签筛选素材包" hidden>
+        <select id="f-cat" aria-label="目录"><option value="">全部目录</option></select>
+        <select id="f-view" aria-label="视角标签"><option value="">任意视角</option></select>
+        <select id="f-style" aria-label="风格标签"><option value="">任意风格</option></select>
+        <span id="f-note" class="filters-note"></span>
+      </div>
+    </div>
+  </header>
   <div class="results-bar">
     <p id="summary" class="summary"></p>
     <select id="f-sort" class="sort" aria-label="排序" title="最新入库：最近扫描进来的排前面">
@@ -119,6 +137,7 @@
   </div>
   <main id="grid" class="grid"></main>
   <button id="more" class="more" type="button" hidden>加载更多</button>
+  </div>
 
   <dialog id="viewer" class="viewer">
     <div class="viewer-head">
@@ -196,7 +215,7 @@
       <h2>看图描述</h2>
       <button id="c-close" class="icon-btn" type="button" aria-label="关闭">✕</button>
     </div>
-    <p class="hint">让一个能看图的模型（OpenAI 兼容的 chat 接口，比如 Strata 上的 Qwen）给图片写一句中文描述和关键词。写好后，搜索框能按画面内容找到图片。每张图要几秒，只在你点「开始」时才跑。模型在右上角「设置」里设置。</p>
+    <p class="hint">让一个能看图的模型（OpenAI 兼容的 chat 接口，比如 Strata 上的 Qwen）给图片写一句中文描述和关键词。写好后，搜索框能按画面内容找到图片。每张图要几秒，只在你点「开始」时才跑。模型在左侧菜单「设置」里设置。</p>
     <form id="c-scope" class="settings-form">
       <label>根目录 <select name="root"></select></label>
       <label>文件夹（留空 = 整个根目录）
@@ -205,7 +224,7 @@
       </label>
       <label class="check"><input name="redo" type="checkbox"> 已经有描述的也重新描述</label>
       <p id="c-count" class="hint" aria-live="polite"></p>
-      <p id="c-need-model" class="hint" hidden>还没设置看图模型：先点右上角「设置」。</p>
+      <p id="c-need-model" class="hint" hidden>还没设置看图模型：先点左侧菜单的「设置」。</p>
       <div class="viewer-actions">
         <button id="c-start" class="btn" type="submit">开始</button>
         <button id="c-stop" class="btn secondary" type="button" hidden>停止</button>
@@ -257,5 +276,6 @@
   <script src="files-bar.js"></script>
   <script src="downloads.js"></script>
   <script src="uploads.js"></script>
+  <script src="sidebar.js"></script>
 </body>
 </html>

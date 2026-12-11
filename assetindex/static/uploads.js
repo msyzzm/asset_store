@@ -191,7 +191,7 @@ function upOpenDialog() {
   refreshDownloads();
 }
 
-for (const id of ['upload-open', 'uploads-task-open']) $(id).addEventListener('click', upOpenDialog);
+$('uploads-task-open').addEventListener('click', upOpenDialog);
 $('u-close').addEventListener('click', () => $('uploads').close());
 $('u-files').addEventListener('click', () => $('u-files-input').click());
 $('u-folder').addEventListener('click', () => $('u-folder-input').click());
