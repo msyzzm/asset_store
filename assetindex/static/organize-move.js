@@ -130,7 +130,7 @@ async function refreshLocked() {
     const locked = await api(`/api/organize/locked?${new URLSearchParams({ root: view.root })}`);
     $('m-locked').hidden = !locked.count;
     $('m-locked-summary').textContent = `有 ${locked.count} 个压缩包带密码（${(locked.size / 1e9).toFixed(1)} GB），扫描读不出里面的文件。`
-      + '解开后每个包变成同名文件夹，预览图放进去，原压缩包移到 _待删除，你在群晖里检查后删除。密码只用这一次，不保存。';
+      + '解开后每个包变成同名文件夹，预览图放进去，原压缩包移到 _待删除，检查没问题后再删。密码只用这一次，不保存。';
   } catch (err) {
     $('m-locked').hidden = false;
     $('m-locked-summary').textContent = `带密码的包读取失败：${err.message}`;
@@ -147,7 +147,7 @@ async function refreshTrash() {
     move.trash = trash;
     $('m-trash').hidden = !trash.files;
     $('m-trash-summary').textContent = `${trash.folder} 里有 ${trash.files} 个文件（${(trash.size / 1e9).toFixed(1)} GB）。`
-      + '可以先在群晖 File Station 里检查，在那里删除会进回收站。在这里删除是通过 NFS 直接删，不进回收站，删了就找不回来。';
+      + '在这里删除不进回收站，删了就找不回来。想留后路的话，先到 NAS 上自己检查、删除。';
   } catch (err) {
     if (seq !== move.trashSeq) return;
     $('m-trash').hidden = false;
@@ -159,7 +159,7 @@ async function startPurge() {
   const trash = move.trash;
   if (!trash?.files) return;
   const typed = window.prompt(`永久删除 ${trash.folder} 里的 ${trash.files} 个文件（${(trash.size / 1e9).toFixed(1)} GB）？`
-    + '不进群晖回收站，删了找不回来。确定的话请输入「删除」两个字：');
+    + '不进回收站，删了找不回来。确定的话请输入「删除」两个字：');
   if (typed === null) return;
   if (typed.trim() !== '删除') { $('m-error').textContent = '没有输入「删除」，没有删除任何文件。'; return; }
   await startMove({ action: 'purge', root: view.root });

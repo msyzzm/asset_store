@@ -121,3 +121,26 @@
 #panel-locked:not(:has(.org-locked:not([hidden]))) .locked-none { display: block; }
 .org-locked input { min-width: 12em; }
 .btn.danger { color: var(--danger, #b42318); border-color: currentColor; }
+
+/* The three steps, side by side: what each does, what is left, its buttons. */
+.org-flow { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: none; }
+.org-step { position: relative; padding: 16px 18px 16px 58px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.org-step h2 { margin: 0 0 6px; font-size: 16px; }
+.org-step-num {
+  position: absolute; left: 16px; top: 14px;
+  display: grid; place-items: center; width: 28px; height: 28px;
+  font-weight: 700; color: var(--accent-text); background: var(--accent); border-radius: 50%;
+}
+.org-step-what { margin: 0; font-size: 13px; color: var(--muted); }
+.org-step-now { margin: 10px 0; font-weight: 600; }
+.org-step .org-form { margin-top: 4px; }
+.org-more { flex-basis: 100%; }
+.org-more summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+.org-more[open] { display: grid; gap: 10px; padding-top: 4px; }
+.org-more .hint { margin: 0; font-size: 13px; color: var(--muted); }
+.org-more .btn { justify-self: start; }
+.org-list-title { margin: 28px 0 0; font-size: 16px; }
+.org-stats { margin-top: 24px; }
+.org-stats > summary { cursor: pointer; color: var(--muted); }
+.org-stats .org-summary { margin-top: 10px; }
+@media (max-width: 1000px) { .org-flow { grid-template-columns: 1fr; } }

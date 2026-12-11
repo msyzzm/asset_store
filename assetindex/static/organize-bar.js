@@ -14,7 +14,7 @@ function organizeText(data) {
     const phase = { units: '整理包列表', sampling: '抽样比对文件', hashing: '细比可能重复的文件', classifying: '让模型看图归类' }[job.phase] ?? '';
     return `正在分析 ${job.root}:/${job.prefix ?? ''}：${phase}${job.total ? ` ${job.done + job.failed}/${job.total}` : ''}`;
   }
-  if (job.requested) return '已提交，等 captioner 开始…';
+  if (job.requested) return '已提交，等后台开始…';
   const counts = Object.values(data.counts);
   if (!counts.length) return '还没分析过：打开整理页，找重复、给素材包归类';
   const sum = (key) => counts.reduce((n, c) => n + (c[key] ?? 0), 0);

@@ -13,6 +13,12 @@ const TABS = [
 ];
 const STATUS_LABELS = { todo: '未分析', proposed: '待确认', accepted: '已确认', rejected: '已拒绝' };
 const PHASES = { units: '整理包列表', sampling: '抽样比对文件', hashing: '细比可能重复的文件', classifying: '让模型看图归类' };
+const EMPTY = {
+  proposed: '没有要确认的建议。新放进来的包分析完会出现在这里。',
+  duplicates: '没有发现重复的包。',
+  failed: '没有分析失败的包。',
+  todo: '没有还没分析的包。',
+};
 const view = { root: '', show: 'proposed', category: '', q: '', offset: 0, seq: 0, statusSeq: 0, timer: 0, wasBusy: false };
 
 // $ and el come from common.js.
@@ -48,6 +54,7 @@ function card(label, value, note) {
 function renderSummary(data) {
   const counts = data.counts[view.root] ?? {};
   const report = data.report[view.root];
+  renderSteps(counts);
   const cards = [card('个包', String(counts.all ?? 0), report ? '' : '还没分析过')];
   if (report) {
     cards.push(card('组重复的包', String(report.dup_groups), `多出 ${report.dup_copies} 份，可省 ${size(report.dup_wasted)}`));
@@ -56,7 +63,6 @@ function renderSummary(data) {
     const damaged = report.files.damaged ?? [];
     if (damaged.length) cards.push(card('组疑似损坏的副本', String(damaged.length), '大小和抽样相同、内容不同，见下方列表'));
   }
-  cards.push(card('条待确认', String((counts.proposed ?? 0) + (counts.duplicates ?? 0)), `已确认 ${counts.accepted ?? 0}，已拒绝 ${counts.rejected ?? 0}`));
   $('o-summary').replaceChildren(...cards);
   renderDamaged(report?.files.damaged ?? []);
   $('o-tabs').replaceChildren(...TABS.map(([key, label]) => {
@@ -64,6 +70,20 @@ function renderSummary(data) {
     button.addEventListener('click', () => { view.show = key; renderSummary(data); reload(); });
     return button;
   }));
+}
+
+// What is left to do at each of the three steps, in words.
+function renderSteps(counts) {
+  const todo = counts.todo ?? 0;
+  const failed = counts.failed ?? 0;
+  $('o-step1').textContent = (todo ? `还有 ${todo} 个包没分析。` : '所有包都分析过了。')
+    + (failed ? `${failed} 个分析失败，在列表「失败」里重试。` : '');
+  const dups = counts.duplicates ?? 0;
+  const pending = (counts.proposed ?? 0) + dups;
+  $('o-step2').textContent = pending
+    ? `有 ${pending} 条等你确认${dups ? `（其中 ${dups} 条是重复的包，建议移到 _Duplicates）` : ''}。`
+    : '现在没有要你确认的建议。';
+  $('o-step3').textContent = `已确认并移动 ${counts.accepted ?? 0} 个包。`;
 }
 
 function renderDamaged(groups) {
@@ -87,7 +107,7 @@ function jobText(job) {
     const count = job.total ? `${job.done + job.failed}/${job.total}` : '';
     return `正在分析 ${where}：${phase} ${count}${job.failed ? `，失败 ${job.failed}` : ''}${job.current ? `，当前 ${job.current}` : ''}`;
   }
-  if (job.requested) return '已提交，等 captioner 开始（它正在做看图描述的话，会等那个任务结束）…';
+  if (job.requested) return '已提交，等后台开始（如果正在做看图描述或打标签，会等它做完）…';
   if (!job.finished) return '';
   const when = new Date(job.finished * 1000).toLocaleString('zh-CN', { hour12: false });
   const summary = `上次分析（${when}，${where}）：归类 ${job.done}/${job.total}${job.failed ? `，失败 ${job.failed}` : ''}`;
@@ -135,6 +155,7 @@ async function refresh() {
 function initRoots(data) {
   const select = $('o-form').root;
   select.replaceChildren(...data.roots.map((r) => el('option', { value: r }, [r])));
+  $('o-root-label').hidden = data.roots.length < 2;  // one root: nothing to choose
   view.root = data.roots[0] ?? '';
   $('o-cats').replaceChildren(...data.categories.map((c) => el('li', {}, [el('code', { text: c.path }), ` ${c.description}`])));
   $('o-category').append(...data.categories.map((c) => el('option', { value: c.path, text: c.path })),
@@ -191,7 +212,7 @@ function row(item) {
   if ((item.target || item.error) && item.status !== 'accepted' && !item.dup_of) actions.push(actionButton('重新分析', () => decide([item.path], 'redo')));
   const setAside = item.path.startsWith('_待删除/') || (item.status === 'accepted' && item.category === '_待删除');
   if (!setAside) actions.push(actionButton('标为待删除', async () => {
-    if (!window.confirm(`把「${item.path}」标为待删除？确定后马上移到 _待删除/，你在群晖 File Station 里检查后再删（那样能进回收站）。`)) return;
+    if (!window.confirm(`把「${item.path}」标为待删除？确定后马上移到 _待删除/，之后在「加密包 / 待删除」里统一删除。`)) return;
     await post('/api/organize/units/target', { root: view.root, path: item.path, target: `_待删除/${name}` });
     afterChange();
   }));
@@ -235,7 +256,7 @@ async function load(reset) {
     const rows = data.items.map(row);
     if (reset) $('o-list').replaceChildren(...rows); else $('o-list').append(...rows);
     view.offset += data.items.length;
-    $('o-count').textContent = `${data.total} 个`;
+    $('o-count').textContent = data.total ? `${data.total} 个` : (EMPTY[view.show] ?? '这里没有包。');
     view.total = data.total;
     showAcceptAll();
     $('o-more').hidden = view.offset >= data.total;
@@ -373,6 +394,7 @@ function init() {
   $('ov-close').addEventListener('click', () => $('o-viewer').close());
   $('o-viewer').addEventListener('close', () => { picturesSeq += 1; $('ov-main').replaceChildren(); });
   $('o-more').addEventListener('click', () => load(false));
+  $('o-go-moves').addEventListener('click', () => $('tab-moves').click());
   refresh();
 }
 

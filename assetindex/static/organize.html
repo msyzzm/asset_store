@@ -12,7 +12,7 @@
   <div class="content page organize">
     <header class="page-head">
       <h1>整理</h1>
-      <p>分析只生成建议：找出重复的包，给每个包建议一个分类和名字，<strong>不会移动任何文件</strong>。在列表里点「确认」，才会马上把那个包移到建议的位置（可以在移动记录里撤销）。</p>
+      <p>把新放进来的包归到对的分类下面，三步走完。</p>
     </header>
     <div class="page-tabs" role="tablist" aria-label="整理">
       <button id="tab-review" class="page-tab" type="button" role="tab" data-tab="review" aria-controls="panel-review">待审建议</button>
@@ -22,23 +22,43 @@
     </div>
 
     <section id="panel-review" class="tab-panel" role="tabpanel" data-panel="review" aria-labelledby="tab-review">
-      <section class="org-summary" id="o-summary" aria-live="polite"></section>
-      <details class="org-damaged" id="o-damaged" hidden></details>
+      <ol class="org-flow">
+        <li class="org-step">
+          <span class="org-step-num">1</span>
+          <h2>分析</h2>
+          <p class="org-step-what">看图模型给每个包建议分类、名字和标签，顺便找出重复的包。<strong>不动文件。</strong></p>
+          <p id="o-step1" class="org-step-now"></p>
+          <form id="o-form" class="org-form">
+            <label id="o-root-label">根目录 <select name="root"></select></label>
+            <button id="o-start" class="btn" type="submit">开始分析</button>
+            <button id="o-stop" class="btn secondary" type="button" hidden>停止</button>
+            <details class="org-more">
+              <summary>更多选项</summary>
+              <label class="grow">只分析这个文件夹（留空 = 全部）<input name="prefix" autocomplete="off" placeholder="例如 01_2D"></label>
+              <label class="check"><input name="redo" type="checkbox"> 还没确认的建议也重新问一遍</label>
+              <p class="hint">以前分析过、但没有视角和画风标签的包，可以只补标签（每个包问一次模型，不改建议）：</p>
+              <button id="o-tag" class="btn secondary" type="button" disabled>补打标签</button>
+            </details>
+          </form>
+          <progress id="o-bar" class="org-bar" max="1" value="0" hidden></progress>
+          <p id="o-status" class="org-status" aria-live="polite"></p>
+        </li>
+        <li class="org-step">
+          <span class="org-step-num">2</span>
+          <h2>确认建议</h2>
+          <p class="org-step-what">在下面的列表里逐个看：建议对就点「确认」，不对就点「拒绝」或点「改」换个位置。</p>
+          <p id="o-step2" class="org-step-now"></p>
+        </li>
+        <li class="org-step">
+          <span class="org-step-num">3</span>
+          <h2>移动</h2>
+          <p class="org-step-what">点了「确认」的包会马上移到建议的位置，不用再点别的。移错了可以撤销。</p>
+          <p id="o-step3" class="org-step-now"></p>
+          <button id="o-go-moves" class="btn secondary" type="button">看移动记录 / 撤销</button>
+        </li>
+      </ol>
 
-      <section class="org-run">
-        <form id="o-form" class="org-form">
-          <label>根目录 <select name="root"></select></label>
-          <label class="grow">只分析这个文件夹（留空 = 全部）<input name="prefix" autocomplete="off" placeholder="例如 2DPixel"></label>
-          <label class="check"><input name="redo" type="checkbox"> 没确认的建议也重新问一遍</label>
-          <button id="o-start" class="btn" type="submit">开始分析</button>
-          <button id="o-stop" class="btn secondary" type="button" hidden>停止</button>
-          <button id="o-tag" class="btn secondary" type="button" disabled
-            title="给已经分析过、还没有视角和画风标签的包打标签，每个包问一次看图模型。还没分析的包不用：分析时标签会一起出来">补打标签</button>
-        </form>
-        <progress id="o-bar" class="org-bar" max="1" value="0" hidden></progress>
-        <p id="o-status" class="org-status" aria-live="polite"></p>
-      </section>
-
+      <h2 class="org-list-title">建议列表</h2>
       <nav class="org-tabs" id="o-tabs" aria-label="筛选"></nav>
       <div class="org-tools">
         <select id="o-category" aria-label="分类"><option value="">全部分类</option></select>
@@ -52,6 +72,12 @@
       <p id="o-count" class="hint"></p>
       <ul id="o-list" class="org-list"></ul>
       <button id="o-more" class="more" type="button" hidden>加载更多</button>
+
+      <details class="org-stats">
+        <summary>重复文件统计（只是参考，不用处理）</summary>
+        <section class="org-summary" id="o-summary"></section>
+        <details class="org-damaged" id="o-damaged" hidden></details>
+      </details>
     </section>
 
     <section id="panel-moves" class="tab-panel org-move" role="tabpanel" data-panel="moves" aria-labelledby="tab-moves" hidden>
