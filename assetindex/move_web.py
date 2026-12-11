@@ -122,7 +122,7 @@ def add_move_routes(app: FastAPI, settings: Settings, get_conn: Callable, page_r
         if mount is None:
             raise HTTPException(409, "mover 服务还没运行：更新一次（docker compose up -d）后会自动启动")
         if action != "recover" and not mount.get(root):
-            raise HTTPException(409, "NAS 现在对 mover 是只读的：在 .env 里设 ASSET_MOVER_ACCESS=rw，再 docker compose up -d")
+            raise HTTPException(409, "素材目录现在对移动服务是只读的：在 .env 里设 ASSET_MOVER_ACCESS=rw，再 docker compose up -d")
         move_job.request(data_dir, raw)
         return move_state(data_dir)
 

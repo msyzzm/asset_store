@@ -244,7 +244,7 @@ class Fetcher:
                 self._fail(row, "没有这个根目录")
                 continue
             if row["size"] and self.free(base) < row["size"] + FREE_MARGIN:
-                self._fail(row, "NAS 空间不够放这个文件")
+                self._fail(row, "存储空间不够放这个文件")
                 continue
             parts = downloads.parts(self.conn, row["id"])
             if parts:
@@ -430,7 +430,7 @@ class Fetcher:
         """The size just became known (aria2 got the response): is there room for the rest?"""
         self._set(row["id"], ("active",), size=total)
         if self.free(base) < total - done + FREE_MARGIN:
-            self._fail(row, "NAS 空间不够放这个文件", partial_dir(base, row["id"]))
+            self._fail(row, "存储空间不够放这个文件", partial_dir(base, row["id"]))
             return False
         return True
 

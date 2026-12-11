@@ -59,7 +59,7 @@ def writable_root(settings: Settings, root) -> str:
     if not mount["aria2"]:
         raise HTTPException(409, "fetcher 里没有 aria2：重新构建镜像（docker compose up -d --build）")
     if not mount["roots"].get(root):
-        raise HTTPException(409, "NAS 现在对 fetcher 是只读的：在 .env 里设 ASSET_MOVER_ACCESS=rw，再 docker compose up -d")
+        raise HTTPException(409, "素材目录现在对下载服务是只读的：在 .env 里设 ASSET_MOVER_ACCESS=rw，再 docker compose up -d")
     return root
 
 

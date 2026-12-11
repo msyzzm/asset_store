@@ -30,7 +30,7 @@ function dlLastText(items, idle) {
 
 function dlRowText(state, items) {
   if (!state.mount) return '下载服务没在运行（更新一次后会自动启动）';
-  if (!Object.values(state.mount.roots).some(Boolean)) return 'NAS 对下载服务是只读的（.env 里设 ASSET_MOVER_ACCESS=rw）';
+  if (!Object.values(state.mount.roots).some(Boolean)) return '素材目录对下载服务是只读的（.env 里设 ASSET_MOVER_ACCESS=rw）';
   const active = items.filter((i) => i.status === 'active');
   const queued = state.counts.queued ?? 0;
   if (active.length) {

@@ -91,10 +91,10 @@ def start(conn: sqlite3.Connection, settings: Settings, root: str, raw, now: flo
         raise ValueError("文件夹要有名字")
     base = settings.roots[root].resolve()
     if not writable(base):
-        raise Refused("NAS 现在对网页服务是只读的：在 .env 里设 ASSET_MOVER_ACCESS=rw，再 docker compose up -d")
+        raise Refused("素材目录现在对网页服务是只读的：在 .env 里设 ASSET_MOVER_ACCESS=rw，再 docker compose up -d")
     total = sum(size for _, size in files)
     if free_bytes(base) < total + FREE_MARGIN:
-        raise Refused("NAS 空间不够放这些文件")
+        raise Refused("存储空间不够放这些文件")
     with conn:
         cur = conn.execute(
             "INSERT INTO downloads (root, url, title, source, size, status, created) VALUES (?, ?, ?, ?, ?, 'uploading', ?)",

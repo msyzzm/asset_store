@@ -139,7 +139,7 @@ def _build(base: Path, srcs: list[Path], tmp: Path, should_stop, report, free) -
             _safe(name)
         needed = sum(listings[0].values())
         if free(base) < needed + unpack.MIN_FREE_BYTES:
-            raise RepairError(f"NAS 剩余空间不够：要 {needed / 1e9:.1f} GB，还要留 {unpack.MIN_FREE_BYTES / 1e9:.0f} GB")
+            raise RepairError(f"存储剩余空间不够：要 {needed / 1e9:.1f} GB，还要留 {unpack.MIN_FREE_BYTES / 1e9:.0f} GB")
         shutil.rmtree(tmp, ignore_errors=True)  # ours, left by a crash
         tmp.mkdir()
         try:
@@ -282,7 +282,7 @@ def _build_7zz(base: Path, srcs: list[Path], tmp: Path, password: str, should_st
     wanted = {path: (size, crc) for path, size, crc in entries}
     expected = (len(entries), sum(size for _, size, _ in entries))
     if free(base) < expected[1] + unpack.MIN_FREE_BYTES:
-        raise RepairError(f"NAS 剩余空间不够：要 {expected[1] / 1e9:.1f} GB，还要留 {unpack.MIN_FREE_BYTES / 1e9:.0f} GB")
+        raise RepairError(f"存储剩余空间不够：要 {expected[1] / 1e9:.1f} GB，还要留 {unpack.MIN_FREE_BYTES / 1e9:.0f} GB")
     shutil.rmtree(tmp, ignore_errors=True)  # ours, left by a crash
     tmp.mkdir()
     try:

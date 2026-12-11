@@ -76,7 +76,7 @@ def lift_one(base: Path, rel: str, password: str | None, companions: list[str],
     elif _taken(dest):
         raise LiftError(f"「{dest.name}」已经有了，没动")
     if free(base) < size + unpack.MIN_FREE_BYTES:
-        raise LiftError(f"NAS 剩余空间不够：要 {size / 1e9:.1f} GB，还要留 {unpack.MIN_FREE_BYTES / 1e9:.0f} GB")
+        raise LiftError(f"存储剩余空间不够：要 {size / 1e9:.1f} GB，还要留 {unpack.MIN_FREE_BYTES / 1e9:.0f} GB")
     tmp = src.parent / f".{src.name}{UNPACKING_SUFFIX}"  # hidden from the scanner
     shutil.rmtree(tmp, ignore_errors=True)  # ours, left by a crash
     tmp.mkdir()
@@ -150,7 +150,7 @@ def _expand(base: Path, src: Path, inners: list[tuple[str, int]], pictures: list
         raise LiftError(f"「{dest.name}」已经有了，没动")
     size = sum(s for _, s in inners)
     if free(base) < size + unpack.MIN_FREE_BYTES:
-        raise LiftError(f"NAS 剩余空间不够：要 {size / 1e9:.1f} GB，还要留 {unpack.MIN_FREE_BYTES / 1e9:.0f} GB")
+        raise LiftError(f"存储剩余空间不够：要 {size / 1e9:.1f} GB，还要留 {unpack.MIN_FREE_BYTES / 1e9:.0f} GB")
     tmp = src.parent / f".{src.name}{UNPACKING_SUFFIX}"  # hidden from the scanner
     shutil.rmtree(tmp, ignore_errors=True)  # ours, left by a crash
     tmp.mkdir()

@@ -14,7 +14,7 @@ function when(epoch) {
 function mountText(mount) {
   if (mount == null) return '移动要用服务器上新加的 mover 服务：更新一次后它会自动启动。';
   if (!mount[view.root]) {
-    return 'NAS 现在对 mover 是只读的：确认的建议先记着，不会移动。在服务器的 .env 里设 ASSET_MOVER_ACCESS=rw，再运行 docker compose up -d，然后点「移动已确认的」。';
+    return '素材目录现在对移动服务是只读的：确认的建议先记着，不会移动。在服务器的 .env 里设 ASSET_MOVER_ACCESS=rw，再运行 docker compose up -d，然后点「移动已确认的」。';
   }
   return '确认一个建议，就马上把那个包移到分类文件夹；正在移动时确认的，移完这批接着移。每次移动都有记录，可以撤销。';
 }
@@ -147,7 +147,7 @@ async function refreshTrash() {
     move.trash = trash;
     $('m-trash').hidden = !trash.files;
     $('m-trash-summary').textContent = `${trash.folder} 里有 ${trash.files} 个文件（${(trash.size / 1e9).toFixed(1)} GB）。`
-      + '在这里删除不进回收站，删了就找不回来。想留后路的话，先到 NAS 上自己检查、删除。';
+      + '在这里删除不进回收站，删了就找不回来。想留后路的话，先自己去素材目录里检查、删除。';
   } catch (err) {
     if (seq !== move.trashSeq) return;
     $('m-trash').hidden = false;

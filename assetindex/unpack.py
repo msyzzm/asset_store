@@ -264,7 +264,7 @@ def unpack_one(
 def _unpack_to(base: Path, rel: str, src: Path, dest: Path, password: str, expected: tuple[int, int],
                move: Mover, extract, free) -> None:
     if free(base) < expected[1] + MIN_FREE_BYTES:
-        raise NoSpace(f"NAS 剩余空间不够：解开「{rel}」要 {expected[1] / 1e9:.1f} GB，还要留 {MIN_FREE_BYTES / 1e9:.0f} GB")
+        raise NoSpace(f"存储剩余空间不够：解开「{rel}」要 {expected[1] / 1e9:.1f} GB，还要留 {MIN_FREE_BYTES / 1e9:.0f} GB")
     tmp = dest.parent / f".{dest.name}{UNPACKING_SUFFIX}"
     shutil.rmtree(tmp, ignore_errors=True)  # ours, left by a crash
     tmp.mkdir()

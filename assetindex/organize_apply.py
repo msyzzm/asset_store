@@ -544,13 +544,13 @@ def recover(
     Returns what is still open."""
     left = []
     if not base.is_dir():  # the NAS is not mounted: decide nothing
-        return [Problem(t.unit, "看不到根目录（NAS 没挂上？），这个包先不处理") for t in open_transactions(journal_path)]
+        return [Problem(t.unit, "看不到根目录（存储没挂上？），这个包先不处理") for t in open_transactions(journal_path)]
     journal = _Journal(journal_path)
     try:
         for txn in open_transactions(journal_path):
             where = [_where(base, s) for s in txn.steps]
             if "unknown" in where:
-                left.append(Problem(txn.unit, "找不到这个包的文件（NAS 没挂上，或被别人动过），先不处理"))
+                left.append(Problem(txn.unit, "找不到这个包的文件（存储没挂上，或被别人动过），先不处理"))
                 continue
             if "claimed" in where:  # a link or an empty folder left at the new place
                 if move is None:

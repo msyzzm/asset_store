@@ -26,7 +26,7 @@ const TASK_ROWS = `
     <span id="scan-status" class="task-text" aria-live="polite"></span>
     <progress id="scan-task-bar" class="task-bar" max="1" value="0" hidden></progress>
     <span class="task-actions">
-      <button id="scan" class="link-btn" type="button" title="NAS 上加了新素材后，点这里马上重新扫描">立即扫描</button>
+      <button id="scan" class="link-btn" type="button" title="素材目录里加了新素材后，点这里马上重新扫描">立即扫描</button>
       <button id="scan-stop" class="link-btn" type="button" hidden>停止</button>
     </span>
   </div>
