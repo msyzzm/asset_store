@@ -42,7 +42,7 @@ def repos(tmp_path):
         echo 1 > f && git add f && git commit -qm first && git push -q origin HEAD 2>/dev/null && cd ..
         git clone -q remote.git other 2>/dev/null
         cd other && git config user.email t@t && git config user.name t
-        echo 2 > f && git commit -qam 'feat: 新 "quoted" \\ thing' && git push -q 2>/dev/null
+        echo 2 > f && git commit -qam 'feat: 新 "quoted" \\ thing' && git push -q 2>/dev/null && cd ..
         mkdir data
     """
     assert _bash(tmp_path, setup).returncode == 0
