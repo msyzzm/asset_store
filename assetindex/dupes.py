@@ -190,7 +190,7 @@ def _read_files(
     report: Callable[[int, int], None],
 ) -> tuple[int, int, int, bool]:
     """Measure each file and store the result in `table`; (done, failed, bytes, stopped).
-    No DB transaction is open while the NAS is read."""
+    No DB transaction is open while the storage is read."""
     done = failed = read = 0
     for start in range(0, len(rows), HASH_BATCH):
         results = []

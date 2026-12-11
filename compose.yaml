@@ -1,7 +1,7 @@
 # Copy .env.example to .env and edit it, then: docker compose up -d --build
 # All services share one image and one data volume. The scanner writes the index; the
 # web process reads it and writes on-demand thumbnails (and, with ASSET_MOVER_ACCESS=rw,
-# uploads into the NAS's _下载 folder).
+# uploads into the library's _下载 folder).
 
 x-app: &app
   build: .
@@ -17,13 +17,13 @@ x-app: &app
     ASSET_ROOTS: ${ASSET_ROOTS:-nas=/assets}
     ASSET_THUMB_CACHE_MB: ${ASSET_THUMB_CACHE_MB:-4096}
     # Folder paths (root-relative, ';'-separated) the scan never enters: a folder whose
-    # stat hangs on the NAS would otherwise block the whole walk in the kernel.
+    # stat hangs on the storage would otherwise block the whole walk in the kernel.
     ASSET_SKIP_PATHS: ${ASSET_SKIP_PATHS:-}
   volumes:
-    # The NAS, read-only. Services that write it (web for uploads, mover, fetcher) override
+    # The asset storage, read-only. Services that write it (web for uploads, mover, fetcher) override
     # this with ASSET_MOVER_ACCESS.
     - ${ASSET_NAS_PATH:?set ASSET_NAS_PATH in .env}:/assets:ro
-    # Index + thumbnails. Must be local disk (SQLite WAL and file locks break on NFS).
+    # Index + thumbnails. Must be local disk (SQLite WAL and file locks break on network shares).
     - asset-data:/data
 
 services:
@@ -36,7 +36,7 @@ services:
     # Up to 4 thumbnail renders of 50-megapixel images at once, ~200 MB each while decoding.
     mem_limit: ${WEB_MEM_LIMIT:-2g}
     # Read-only unless ASSET_MOVER_ACCESS=rw: then uploads from the page are written into the
-    # root's _下载 folder (assetindex/uploads.py); nothing else in web writes the NAS.
+    # root's _下载 folder (assetindex/uploads.py); nothing else in web writes the storage.
     volumes:
       - ${ASSET_NAS_PATH:?set ASSET_NAS_PATH in .env}:/assets:${ASSET_MOVER_ACCESS:-ro}
       - asset-data:/data
@@ -61,7 +61,7 @@ services:
     mem_limit: ${CAPTIONER_MEM_LIMIT:-1g}
 
   # Idle until "开始移动" on the organize page: carries out confirmed proposals. The only
-  # service that may write the NAS, and only with ASSET_MOVER_ACCESS=rw in .env; read-only
+  # service that may write the storage, and only with ASSET_MOVER_ACCESS=rw in .env; read-only
   # otherwise, so the move plan can be looked at but nothing moves.
   mover:
     <<: *app
@@ -74,7 +74,7 @@ services:
       - asset-data:/data
 
   # Idle until a link is queued on the downloads page: aria2 (inside this container,
-  # RPC on 127.0.0.1 only) downloads it into the root's _下载 folder. Writes the NAS with
+  # RPC on 127.0.0.1 only) downloads it into the root's _下载 folder. Writes the storage with
   # the same switch as the mover (ASSET_MOVER_ACCESS=rw); read-only otherwise, and then
   # the page says so and refuses new downloads.
   fetcher:

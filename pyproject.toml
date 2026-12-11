@@ -1,7 +1,7 @@
 [project]
 name = "assetindex"
 version = "0.1.0"
-description = "Index and browse game art/audio/package assets on a NAS"
+description = "Index and browse game art/audio/package assets on any storage (local disk, NAS, network share)"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",

@@ -1,7 +1,7 @@
 """`python -m assetindex check`: verify a deployment can actually do its job.
 
 Meant to be run once inside the container after installing or upgrading, since the
-things that break there (missing bsdtar, wrong locale for non-ASCII names, NAS not
+things that break there (missing bsdtar, wrong locale for non-ASCII names, storage not
 mounted, unwritable volume) all fail quietly at scan time.
 """
 

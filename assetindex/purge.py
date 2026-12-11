@@ -1,7 +1,7 @@
 """Emptying _待删除 for good: what the user set aside for deleting, after checking it. Runs
-in the mover, the only service that may write the NAS, as a move job with action
+in the mover, the only service that may write the asset storage, as a move job with action
 "purge". Files go one by one, then the emptied folders (_待删除 itself stays). Links are
-removed, never followed. Deleting over NFS bypasses the NAS's recycle bin: the page says
+removed, never followed. Deleting over NFS bypasses any recycle bin the storage has: the page says
 so and wants the word 删除 typed before it starts.
 """
 

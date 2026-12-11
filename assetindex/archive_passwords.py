@@ -1,6 +1,6 @@
 """Passwords saved on the server for locked archives (2026-11-26: DAZ products wrapped in
 RARs that share one password). A lift that names no password tries no password, then
-each of these in order. They live in the data folder, never in the code or the NAS, and
+each of these in order. They live in the data folder, never in the code or the asset storage, and
 no page or API ever shows them back: only how many there are.
 """
 

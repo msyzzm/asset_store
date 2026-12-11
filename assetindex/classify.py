@@ -392,7 +392,7 @@ def name_clashes(category: str, name: str, is_dir: bool, taken: set[str]) -> boo
 def target_for(category: str, name: str, is_dir: bool, taken: set[str]) -> str:
     """category/name, numbered if it clashes (see name_clashes): "Icons (2)" for a folder,
     "pack 2.zip" for a file ("pack (2).png" would preview "pack.zip"). `taken` holds
-    lower-cased paths: NAS file systems may ignore case."""
+    lower-cased paths: network shares may ignore case."""
     suffix = "" if is_dir else file_suffix(name)
     stem = name[: len(name) - len(suffix)] if suffix else name
     numbered, n = name, 2

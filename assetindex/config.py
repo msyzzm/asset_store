@@ -16,8 +16,8 @@ class Settings:
     # Cap for thumbnails rendered on demand; archive contact sheets are not counted.
     thumb_cache_bytes: int = DEFAULT_THUMB_CACHE_MB * 1024**2
     # Folder paths (root-relative, POSIX) the walk never enters: a folder whose every
-    # stat hangs on the NAS (a bad inode) would otherwise block the whole scan in the
-    # kernel; set ASSET_SKIP_PATHS to leave it out until the NAS is repaired.
+    # stat hangs on the storage (a bad inode) would otherwise block the whole scan in the
+    # kernel; set ASSET_SKIP_PATHS to leave it out until the storage is repaired.
     skip_paths: tuple[str, ...] = ()
 
     @property
@@ -59,7 +59,7 @@ def parse_skip_paths(spec: str | None) -> tuple[str, ...]:
 def load_settings() -> Settings:
     spec = os.environ.get("ASSET_ROOTS")
     if spec is None:
-        raise ValueError("ASSET_ROOTS env var is required, e.g. 'local=E:\\ArtAssets;nas=/assets'")
+        raise ValueError("ASSET_ROOTS env var is required, e.g. 'local=E:\\ArtAssets;share=/assets'")
     data_dir = Path(os.environ.get("ASSET_DATA_DIR", DEFAULT_DATA_DIR))
     cache_mb = os.environ.get("ASSET_THUMB_CACHE_MB", str(DEFAULT_THUMB_CACHE_MB))
     if not cache_mb.isdigit():

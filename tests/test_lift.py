@@ -134,7 +134,7 @@ def failing_on(call):
     def move(src, dst, is_dir):
         calls.append(dst)
         if len(calls) == call:
-            raise OSError("NAS gone")
+            raise OSError("storage gone")
         os.replace(src, dst)
     return move
 

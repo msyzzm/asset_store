@@ -1,6 +1,6 @@
 """Unpacking password-protected archives into plain folders: the user wants no locked
 archives in the library (2026-11-17). It runs in the mover, the only service that may
-write the NAS, as a move job with action "unpack" and the password in the request
+write the asset storage, as a move job with action "unpack" and the password in the request
 (never stored).
 
 One archive: unpacked into a hidden folder next to it and checked (file count and bytes
@@ -29,7 +29,7 @@ from assetindex.organize_move import Problem
 from assetindex.scanner import UNPACKING_SUFFIX
 from assetindex.units import companions_by_unit, stored_layout
 
-MIN_FREE_BYTES = 20 * 1024**3  # left free on the NAS after an archive is unpacked
+MIN_FREE_BYTES = 20 * 1024**3  # left free on the storage after an archive is unpacked
 LOCKED_ERROR = "%Password%"  # how py7zr's PasswordRequired is recorded by the scanner
 VOLUME = re.compile(r"\.part\d+\.rar$", re.IGNORECASE)
 MULTIVOLUME = re.compile(r"^(Multivolume = \+|Volumes = ([2-9]|\d{2,}))", re.MULTILINE)  # old style: x.rar + x.r00
@@ -44,7 +44,7 @@ class UnpackError(Exception):
 
 
 class NoSpace(UnpackError):
-    """The NAS is nearly full: the job stops."""
+    """The storage is nearly full: the job stops."""
 
 
 @dataclass(frozen=True)

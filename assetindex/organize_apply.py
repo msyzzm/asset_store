@@ -9,7 +9,7 @@ This is the one place that changes the library, so:
   the index; none -> abort; some -> turn them back. The scanner calls it (read-only:
   it can only finish the index) and refuses to scan while one stays open, since a scan
   would drop the moved files' rows, and with them captions and previews;
-- never overwrite: targets are checked first (without case: NAS shares often ignore
+- never overwrite: targets are checked first (without case: network shares often ignore
   it), and the move itself refuses to replace: a file is hard-linked to its new name
   then unlinked (link fails if the name exists, where rename would replace it); a
   folder's new name is created empty first (mkdir fails if it exists) then renamed
@@ -332,7 +332,7 @@ def _where(base: Path, step: Rename) -> str:
     """Where a step's file is, by evidence: "moved", "at_src", "claimed" (still at its
     old place, with a leftover at the new one: a hard link or our empty folder, which
     only needs removing) or "unknown" (neither place, or both with different files:
-    the NAS may not be mounted, so nothing is decided on it)."""
+    the storage may not be mounted, so nothing is decided on it)."""
     src, dst = base / step.src, base / step.dst
     at_src, at_dst = os.path.lexists(src), os.path.lexists(dst)
     if at_dst and not at_src:
@@ -543,7 +543,7 @@ def recover(
     abort; some: turn them back (needs `move`; without it, read-only, they stay open).
     Returns what is still open."""
     left = []
-    if not base.is_dir():  # the NAS is not mounted: decide nothing
+    if not base.is_dir():  # the storage is not mounted: decide nothing
         return [Problem(t.unit, "看不到根目录（存储没挂上？），这个包先不处理") for t in open_transactions(journal_path)]
     journal = _Journal(journal_path)
     try:

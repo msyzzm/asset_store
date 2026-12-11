@@ -371,7 +371,7 @@ def build_previews(
                             row["rel_path"], MAX_POSTPONED, err)
                 images = []
             except (OSError, MemoryError) as err:
-                # NAS hiccup, disk full, memory pressure: retry next scan.
+                # Storage hiccup, disk full, memory pressure: retry next scan.
                 log.warning("previews for %r postponed: %r", row["rel_path"], err)
                 skipped += 1
                 continue

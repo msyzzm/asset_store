@@ -104,7 +104,7 @@ def wait_for_request(
     clock: Callable[[], float] = time.monotonic,
 ) -> bool:
     """Sleep up to `seconds`; return True once a scan is requested, but never before
-    `min_seconds`, so pressing the button over and over can't keep the NAS busy."""
+    `min_seconds`, so pressing the button over and over can't keep the storage busy."""
     start = clock()
     while True:
         elapsed = clock() - start

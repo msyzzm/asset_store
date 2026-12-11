@@ -136,7 +136,7 @@ async function upSend(job, progress) {
     stopped = true;
     running.forEach((xhr) => xhr.abort());
     await Promise.allSettled(workers);  // none still sending when the next upload starts
-    dlPost(`/api/downloads/${row.id}/cancel`).catch(() => {});  // nothing half-sent left on the NAS
+    dlPost(`/api/downloads/${row.id}/cancel`).catch(() => {});  // nothing half-sent left on the storage
     throw err;
   }
 }

@@ -180,7 +180,7 @@ def test_7z_and_zip_go_through_7zz_when_it_is_there(lib, monkeypatch):
 
 
 def test_a_zip_named_in_gbk_is_not_left_to_7zz(lib, monkeypatch):
-    """7zz on Linux would put the GBK bytes on disk as they are: garbled folders on the NAS."""
+    """7zz on Linux would put the GBK bytes on disk as they are: garbled folders on the storage."""
     root, tool = lib
     monkeypatch.setattr(unpack.verify, "sevenzip", lambda: "7zz")
     zipped = root / "C" / "Lion.zip"

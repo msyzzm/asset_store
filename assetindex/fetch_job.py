@@ -11,7 +11,7 @@ folder, and aria2 picks up where the file ended.
 The web server changes rows too (cancel, retry), so every change here is conditional on
 the state it was read in: a download cancelled meanwhile is never started or revived.
 
-Nothing caps a download's size; one whose size is known is refused only when the NAS
+Nothing caps a download's size; one whose size is known is refused only when the storage
 has no room for it. A file identical to one already in the library is kept and marked
 a duplicate: the user decides. That check reads whole files, so it runs on a thread of
 its own and never holds up the queue.
@@ -38,7 +38,7 @@ from assetindex.unpack import free_bytes
 log = logging.getLogger(__name__)
 
 USER_AGENT = "assetindex-fetcher/1.0 (self-hosted game asset library)"
-FREE_MARGIN = 1024**3  # left free on the NAS after a download
+FREE_MARGIN = 1024**3  # left free on the storage after a download
 MAX_TWIN_CHECKS = 50  # same-size files hashed when looking for a twin
 MAX_NAME_BYTES = 200
 HTML_SNIFF_BYTES = 512
@@ -59,7 +59,7 @@ def partial_dir(base: Path, download_id: int) -> Path:
 
 
 def safe_name(name: str, download_id: int) -> str:
-    """A file name safe on the NAS: no separators or control characters, no leading
+    """A file name safe on any storage: no separators or control characters, no leading
     dots, at most MAX_NAME_BYTES (the extension kept)."""
     name = _BAD_CHARS.sub("_", name).strip().lstrip(".").strip()
     if not name:

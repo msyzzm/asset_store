@@ -27,7 +27,7 @@ CATEGORIES = (
 )
 UNSORTED = "_Unsorted"  # the model couldn't tell, or answered outside the list
 DUPLICATES = "_Duplicates"  # extra copies of identical units
-TO_DELETE = "_待删除"  # set aside by hand, to be deleted in the NAS's own file manager (its recycle bin works there)
+TO_DELETE = "_待删除"  # set aside by hand, to be deleted by hand on the storage itself (where a recycle bin may work)
 CATEGORY_PATHS = frozenset(path for path, _ in CATEGORIES) | {UNSORTED}
 DOWNLOADS = "_下载"  # where the fetcher puts finished downloads, one pack each, to be sorted like any other
 PARTIAL = ".partial"  # under DOWNLOADS: downloads still running, never scanned

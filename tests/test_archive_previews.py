@@ -414,7 +414,7 @@ def test_failed_rebuild_keeps_the_old_cover(conn, preview_root, tmp_path, monkey
     mtime = conn.execute("SELECT mtime FROM files WHERE id = ?", (file_id,)).fetchone()[0]
 
     def fail(*args, **kwargs):
-        raise (ExtractError("flaky NAS") if failure == "broken" else ExtractTimeout("too slow"))
+        raise (ExtractError("flaky storage") if failure == "broken" else ExtractTimeout("too slow"))
 
     monkeypatch.setattr(archive_previews, "read_member", fail)
     build_previews(conn, "art", preview_root, thumbs, TOOL)

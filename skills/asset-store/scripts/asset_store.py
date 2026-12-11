@@ -218,7 +218,7 @@ def cmd_upload(args):
             _put_file(args, f"/api/uploads/{upload['id']}/files/{idx}", local)
         result = _finish_upload(args, upload["id"])
     except BaseException:
-        try:  # nothing half-sent left on the NAS
+        try:  # nothing half-sent left on the storage
             _json(args, f"/api/downloads/{upload['id']}/cancel", body={})
         except (ApiError, OSError):
             pass
@@ -230,7 +230,7 @@ def cmd_external_keys(args):
     return _json(args, "/api/external/keys")
 
 
-# ---- organizing the library, moving and deleting on the NAS, settings, updates ----
+# ---- organizing the library, moving and deleting files in the library, settings, updates ----
 
 
 def cmd_stats(args):
@@ -434,7 +434,7 @@ def _admin_parsers(sub) -> None:
     p.add_argument("--root", required=True)
     p.set_defaults(func=cmd_splits)
 
-    sub.add_parser("moves", help="file jobs on the NAS: the running one, history, whether the NAS is writable").set_defaults(
+    sub.add_parser("moves", help="file jobs in the library: the running one, history, whether the storage is writable").set_defaults(
         func=cmd_moves)
     p = sub.add_parser("move-plan", help="what `move apply` would move now (accepted proposals), with problems")
     p.add_argument("--root", required=True)
@@ -462,7 +462,7 @@ def _admin_parsers(sub) -> None:
     p.add_argument("product_id", help="e.g. RH24032201, RT58588, IM00019009-01, DAZ_3D_84628")
     p.add_argument("--root", default="")
     p.set_defaults(func=cmd_product_id)
-    p = sub.add_parser("move", help="a file job on the NAS: apply, undo, recover, unpack, verify, purge, repair, lift")
+    p = sub.add_parser("move", help="a file job in the library: apply, undo, recover, unpack, verify, purge, repair, lift")
     p.add_argument("action", choices=["apply", "undo", "recover", "unpack", "verify", "purge", "repair", "lift"])
     p.add_argument("--root", required=True)
     p.add_argument("--journal", help="undo: which run (a name from `moves` history)")
@@ -568,7 +568,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int, default=50)
     p.add_argument("--offset", type=int, default=0)
     p.set_defaults(func=cmd_encrypted)
-    sub.add_parser("scan", help="ask for a scan now (picks up new files on the NAS)").set_defaults(func=cmd_scan)
+    sub.add_parser("scan", help="ask for a scan now (picks up new files in the library)").set_defaults(func=cmd_scan)
     sub.add_parser("scan-stop", help="stop the running scan (or drop one not started yet)").set_defaults(
         func=cmd_scan_stop
     )

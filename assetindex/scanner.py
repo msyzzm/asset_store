@@ -58,7 +58,7 @@ def _walk(
     """Yield files under root. Paths that couldn't be read go into `unreadable`
     as root-relative POSIX paths ("" means the root itself). Checks `should_stop`
     once per folder. Folders under `skip` (root-relative POSIX paths) are never
-    entered: one whose stat hangs on the NAS would block the walk in the kernel."""
+    entered: one whose stat hangs on the storage would block the walk in the kernel."""
 
     def rel_of(path: str) -> str:
         try:
@@ -155,7 +155,7 @@ def scan_root(
 ) -> ScanStats:
     """Raises ScanStopped if stopped mid-walk; nothing is deleted then, since files not
     reached yet would look gone. Folders under `skip` are never entered, and their old
-    index rows are kept (protected from the stale sweep) until the NAS is repaired."""
+    index rows are kept (protected from the stale sweep) until the storage is repaired."""
     if not root.is_dir():
         raise FileNotFoundError(f"asset root {root_name!r} not found: {root}")
 

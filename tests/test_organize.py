@@ -344,7 +344,7 @@ def test_a_picture_that_cannot_be_made_fails_only_that_pack(lib, server, monkeyp
 
     def broken(conn_, settings_, root, path, is_dir):
         if path == "2D/Ice Pack":
-            raise OSError("NAS gone for a moment")
+            raise OSError("storage gone for a moment")
         return real(conn_, settings_, root, path, is_dir)
 
     monkeypatch.setattr(organize, "prepare_question", broken)
@@ -352,7 +352,7 @@ def test_a_picture_that_cannot_be_made_fails_only_that_pack(lib, server, monkeyp
     final = run_analysis(conn, settings, Scope("lib"), _config(server))
 
     assert final.done == 2 and final.failed == 1 and final.error is None
-    assert "NAS gone" in _rows(conn)["2D/Ice Pack"]["error"]
+    assert "storage gone" in _rows(conn)["2D/Ice Pack"]["error"]
 
 
 def test_api_going_down_stops_asking_but_keeps_answers_already_given(lib, server, monkeypatch):

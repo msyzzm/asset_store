@@ -173,7 +173,7 @@ def _list_one(conn: sqlite3.Connection, root: Path, row: sqlite3.Row) -> str:
     try:
         listing = list_archive(root / row["rel_path"], row["ext"])
     except (OSError, MemoryError) as err:
-        # Transient (NAS hiccup, memory pressure): keep old entries, retry next scan.
+        # Transient (storage hiccup, memory pressure): keep old entries, retry next scan.
         log.warning("cannot read archive %r: %r", row["rel_path"], err)
         return "unreadable"
     except ArchiveError as err:

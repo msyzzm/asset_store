@@ -1,7 +1,7 @@
 """Move jobs, on request from the web UI: carry out the confirmed proposals, undo a run,
 or settle a run a crash cut short.
 
-They run in the "mover" service, the only one that may get the NAS mounted writable
+They run in the "mover" service, the only one that may get the asset storage mounted writable
 (ASSET_MOVER_ACCESS=rw in .env); everything else mounts it read-only. As for scans,
 the web server and the mover share only the data dir: move.request (JSON), move.stop,
 move.status (JSON). A job holds the scan lock and the model lock: no scan or analysis
@@ -56,7 +56,7 @@ class MoveStatus:
     finished: float | None = None
     error: str | None = None
     stopped: bool = False
-    writable: bool | None = None  # the NAS as the mover sees it; None: not known yet
+    writable: bool | None = None  # the storage as the mover sees it; None: not known yet
 
 
 def writable(path: Path) -> bool:
@@ -356,7 +356,7 @@ def _lift(conn, settings: Settings, raw: dict, status: MoveStatus, should_stop, 
             lift.lift_one(base, rel, raw.get("password"), companions.get(rel, []), move=move, free=free_bytes,
                           known=known)
             lifted += 1
-        except lift.LiftHalfDone as err:  # the NAS did change: the index should learn of it
+        except lift.LiftHalfDone as err:  # the storage did change: the index should learn of it
             changed = True
             problems.append(Problem(rel, str(err)))
         except lift.LiftError as err:
@@ -371,7 +371,7 @@ def _lift(conn, settings: Settings, raw: dict, status: MoveStatus, should_stop, 
 
 def _verify(settings: Settings, paths: list[str], status: MoveStatus, should_stop, report, test_archive, now) -> MoveStatus:
     """Read the archives whole (see assetindex/verify.py): a line each in `problems`,
-    `moved` counts the whole ones. Nothing on the NAS changes."""
+    `moved` counts the whole ones. Nothing on the storage changes."""
     status = replace(status, total=len(paths))
     report(status)
     progress = {"done": 0}

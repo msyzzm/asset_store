@@ -1,6 +1,6 @@
 'use strict';
 
-// "文件操作" and "打标签" task rows: what the mover is doing to the NAS (moving,
+// "文件操作" and "打标签" task rows: what the mover is doing to the asset storage (moving,
 // unpacking, repairing, checking, deleting), and the tagging job. Loaded after common.js
 // and shell.js.
 

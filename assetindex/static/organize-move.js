@@ -2,7 +2,7 @@
 
 // Organize page, "执行整理": confirmed packs move right away (the server starts it); here
 // their progress, moving what was left, undoing a run.
-// Uses api, post, el and view from organize.js. Paths come from the NAS: text only.
+// Uses api, post, el and view from organize.js. Paths come from the asset storage: text only.
 
 const move = { timer: 0, seq: 0, state: null, wasBusy: false, trash: null, trashSeq: 0 };
 const ROOT_WAIT_MS = 300;

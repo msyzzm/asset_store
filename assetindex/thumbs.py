@@ -1,6 +1,6 @@
 """Thumbnail rendering and cache paths, shared by the web server and the scanner.
 
-Every image decoded here is untrusted (NAS files, archive contents): Pillow may only use
+Every image decoded here is untrusted (library files, archive contents): Pillow may only use
 an allowlist of decoders, and the pixel count is checked from the header before decoding.
 """
 

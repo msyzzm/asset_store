@@ -83,7 +83,7 @@ def _scan_one(
     try:
         stats = scan_root(conn, name, path, should_stop, progress, skip=settings.skip_paths)
     except OSError as err:
-        # e.g. NAS not mounted; keep going so other roots still get indexed.
+        # e.g. storage not mounted; keep going so other roots still get indexed.
         log.error("scan of %s (%s) failed: %s", name, path, err)
         return False
     log.info(
@@ -676,9 +676,9 @@ def main(argv: list[str] | None = None) -> int:
     tidy.add_argument("--root", required=True)
     tidy.add_argument("--prefix", default="", help="only propose for packs in this folder")
     tidy.add_argument("--redo", action="store_true", help="also packs that already have an undecided proposal")
-    mover = sub.add_parser("move", help="carry out confirmed proposals on request from the web UI (needs the NAS writable)")
+    mover = sub.add_parser("move", help="carry out confirmed proposals on request from the web UI (needs the asset storage writable)")
     mover.add_argument("--watch", action="store_true", required=True, help="wait for move jobs started from the web UI")
-    fetch = sub.add_parser("fetch", help="download queued links with aria2 into each root's _下载 (needs the NAS writable)")
+    fetch = sub.add_parser("fetch", help="download queued links with aria2 into each root's _下载 (needs the asset storage writable)")
     fetch.add_argument("--watch", action="store_true", required=True, help="wait for downloads queued from the web UI")
     args = parser.parse_args(argv)
 

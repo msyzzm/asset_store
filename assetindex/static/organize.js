@@ -1,7 +1,7 @@
 'use strict';
 
 // Organize page: run the analysis, review proposals (accept, reject, edit, split, keep).
-// Names and paths come from the NAS and the model: always set text, never HTML.
+// Names and paths come from the asset storage and the model: always set text, never HTML.
 
 const PAGE_SIZE = 50;
 const POLL_BUSY_MS = 3000;

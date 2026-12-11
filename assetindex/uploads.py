@@ -8,7 +8,7 @@ marked done once every byte came; when all are done the upload is moved into _�
 file as itself, a folder as one pack. The fetcher only works on queued and active rows,
 so it never touches these.
 
-The web server writes the NAS here, with the same switch as the mover and fetcher
+The web server writes the asset storage here, with the same switch as the mover and fetcher
 (ASSET_MOVER_ACCESS=rw in .env): read-only otherwise, and uploads are refused.
 """
 
@@ -81,7 +81,7 @@ def _files(raw, folder: bool) -> list[tuple[str, int]]:
 
 def start(conn: sqlite3.Connection, settings: Settings, root: str, raw, now: float | None = None) -> int:
     """Check a request ({folder?, name?, files: [{path, size}]}) and record the upload.
-    Raises ValueError for a bad request, Refused when the NAS cannot take it."""
+    Raises ValueError for a bad request, Refused when the storage cannot take it."""
     folder = raw.get("folder", False)
     if not isinstance(folder, bool):
         raise ValueError("folder 格式不对")
@@ -204,7 +204,7 @@ def finish(conn: sqlite3.Connection, settings: Settings, upload_id: int, mover_b
 
 def _last_activity(folder: Path, created: float, since: float) -> float:
     """When the upload last saw something arrive; its files are only looked at when the
-    upload and its folder are older than `since` (thousands of them, on the NAS)."""
+    upload and its folder are older than `since` (thousands of them, on the storage)."""
     try:
         last = max(created, folder.stat().st_mtime)
         if last >= since:

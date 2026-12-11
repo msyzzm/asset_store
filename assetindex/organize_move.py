@@ -5,7 +5,7 @@ that put it there: a folder pack is one rename; a file pack is its file plus com
 (previews, notes, other volumes), each renamed after the new name so they still pair.
 
 Before anything moves, the plan is checked against the index:
-- no target may exist already, or be wanted by two packs (compared without case: NAS
+- no target may exist already, or be wanted by two packs (compared without case: network
   file systems may ignore it);
 - splitting the library into packs again after the moves must give exactly the planned
   packs at their new places, and leave every other pack as it was. Otherwise the next

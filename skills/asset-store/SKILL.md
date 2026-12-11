@@ -1,11 +1,11 @@
 ---
 name: asset-store
-description: Search and fetch game assets (images, sprites, VFX, audio, music, 3D models, Unity/Unreal packages, zip/rar/7z packs) from the user's NAS asset library. Use when the user asks to find, browse, preview or download art/audio/model assets, look for "a sword icon", "explosion effect", "背景音乐", "宝箱", or pull a file from an asset pack into a project. When the library has nothing fitting, also searches free asset sites (Poly Haven, ambientCG, OpenGameArt, itch.io, Sketchfab, Freesound, Poly Pizza, Openverse...) and downloads from them into the library. Also uploads a local file or folder (a pack) into the library. Also starts library scans and picture-description jobs, organizes the library (classify packs, move them, unpack, delete), changes the server's model settings and updates the server.
+description: Search and fetch game assets (images, sprites, VFX, audio, music, 3D models, Unity/Unreal packages, zip/rar/7z packs) from the user's asset library. Use when the user asks to find, browse, preview or download art/audio/model assets, look for "a sword icon", "explosion effect", "背景音乐", "宝箱", or pull a file from an asset pack into a project. When the library has nothing fitting, also searches free asset sites (Poly Haven, ambientCG, OpenGameArt, itch.io, Sketchfab, Freesound, Poly Pizza, Openverse...) and downloads from them into the library. Also uploads a local file or folder (a pack) into the library. Also starts library scans and picture-description jobs, organizes the library (classify packs, move them, unpack, delete), changes the server's model settings and updates the server.
 ---
 
 # 素材库（asset-store）
 
-用户的 NAS 上有一个素材库网页服务：图片、序列帧、特效、音频、fbx、Unity/UE 包、zip/rar/7z 素材包都建了索引，可以按文件名、路径、包内文件名、画面描述来搜，也能按意思搜。用 `scripts/asset_store.py` 调用它，这个脚本只需要 Python 3.10+ 标准库，输出 JSON。
+用户有一个素材库网页服务：图片、序列帧、特效、音频、fbx、Unity/UE 包、zip/rar/7z 素材包都建了索引，可以按文件名、路径、包内文件名、画面描述来搜，也能按意思搜。用 `scripts/asset_store.py` 调用它，这个脚本只需要 Python 3.10+ 标准库，输出 JSON。
 
 ## 准备
 
@@ -85,15 +85,15 @@ python scripts/asset_store.py tasks
 
 ## 其他操作（会让服务器干活，用户要求时才做）
 
-- `scan`：马上重新扫描 NAS，新加的素材要扫描后才搜得到。服务器一分钟内开始，用 `tasks` 看进度。
+- `scan`：马上重新扫描素材库，新加的素材要扫描后才搜得到。服务器一分钟内开始，用 `tasks` 看进度。
 - `caption --root 根目录名 --prefix 文件夹`：让看图模型给这个文件夹里的图写描述。每张图要几秒，期间会占用用户那台机器上的模型，开始前要和用户确认范围。`--redo` 表示已有描述的也重做。
 - `caption-stop`：停止描述任务。
 - `scan-stop`：停止正在进行的扫描（还没开始的扫描请求会被撤销）。已扫的保留。
 - `tasks`：查看扫描和描述任务在做什么、上次的结果。
 - `download 链接 --title 名字`：让服务器把一个 http/https 下载链接下到素材库的 `_下载` 文件夹（用 aria2，大小不限），下完自动扫描。链接必须是文件本身的直链：贴网页地址会失败（下到网页时标成失败，不入库）。下载前要和用户确认；网盘分享链接下不了。
-  - 409 表示下载服务没运行，或 NAS 对它是只读的（要在 `.env` 里设 `ASSET_MOVER_ACCESS=rw`）。
-- `upload 本地路径 [--name 包名] [--root 根目录名]`：把用户电脑上的一个文件或整个文件夹传到素材库的 `_下载` 文件夹（文件夹整体算一个包，保留子文件夹；以 `.` 开头的隐藏文件不传，结果的 `skipped` 列出它们）。传完自动扫描（单个文件还会查库里有没有一模一样的）。**这会往 NAS 写文件：每次都要用户明确同意**，先告诉用户传什么、多大。中途失败会自动取消，已传的部分不留；要再传就重新跑一次（没有续传）。
-  - 409 表示 NAS 对网页服务是只读的（要在 `.env` 里设 `ASSET_MOVER_ACCESS=rw`）或空间不够；整理在移动文件时会自动等它结束。
+  - 409 表示下载服务没运行，或素材目录对它是只读的（要在 `.env` 里设 `ASSET_MOVER_ACCESS=rw`）。
+- `upload 本地路径 [--name 包名] [--root 根目录名]`：把用户电脑上的一个文件或整个文件夹传到素材库的 `_下载` 文件夹（文件夹整体算一个包，保留子文件夹；以 `.` 开头的隐藏文件不传，结果的 `skipped` 列出它们）。传完自动扫描（单个文件还会查库里有没有一模一样的）。**这会往素材库写文件：每次都要用户明确同意**，先告诉用户传什么、多大。中途失败会自动取消，已传的部分不留；要再传就重新跑一次（没有续传）。
+  - 409 表示素材目录对网页服务是只读的（要在 `.env` 里设 `ASSET_MOVER_ACCESS=rw`）或空间不够；整理在移动文件时会自动等它结束。
 - `download-cancel ID`：取消排队中、下载中或上传中的条目；`download-retry ID`：重试失败或取消了的下载（上传的不能重试，要重新上传）。用户要求时才做。
 - `downloads`：看下载队列（上传也在里面，`source` 为 `upload`）。`status` 取值：`queued` 排队、`active` 下载中（`progress` 里有 `done`/`total`/`speed` 字节数）、`uploading` 上传中（`progress.done` 是已收到的完整文件的字节数）、`done` 完成（`path` 是落地位置）、`duplicate` 完成但库里已有一模一样的文件（`dup_of`），`failed` 失败（`error` 是原因）、`cancelled` 已取消。
 
@@ -101,33 +101,33 @@ python scripts/asset_store.py tasks
 
 这些命令和网页上「整理」页、右上角「设置」、「更新」做的是同一件事。分三档：
 
-**只读，随时可以用**：`stats`（各类文件数）、`organize`（分析进度、上次报告、`categories` 可用的分类、`counts` 各状态的包数）、`units`、`unit-pictures`、`splits`、`moves`（文件任务：正在做的、历史、`mount` 里 NAS 是否可写、`unsettled` 中断未收尾的次数）、`move-plan`、`trash`、`locked`、`tags`、`settings`、`update`。
+**只读，随时可以用**：`stats`（各类文件数）、`organize`（分析进度、上次报告、`categories` 可用的分类、`counts` 各状态的包数）、`units`、`unit-pictures`、`splits`、`moves`（文件任务：正在做的、历史、`mount` 里素材目录是否可写、`unsettled` 中断未收尾的次数）、`move-plan`、`trash`、`locked`、`tags`、`settings`、`update`。
 
 **只改整理建议、不动文件**：照用户说的做，做完告诉用户改了什么。
-- 流程：`organize-start --root nas [--prefix 文件夹]` 让看图模型分析（找重复的包，给每个包提议分类和名字；很慢、占用模型，先和用户确认范围）→ `units --root nas --show proposed` 看提议（每条有 `path`、`category`、`name`、`target` 目标路径、`reason`、`status`、`dup_of`）→ 审核 → 接受（接受就马上移动，见下）。
-- `decide reject|reset|redo --root nas 路径…`：拒绝、撤回决定、让模型重新分析。
+- 流程：`organize-start --root 根目录名 [--prefix 文件夹]` 让看图模型分析（找重复的包，给每个包提议分类和名字；很慢、占用模型，先和用户确认范围）→ `units --root 根目录名 --show proposed` 看提议（每条有 `path`、`category`、`name`、`target` 目标路径、`reason`、`status`、`dup_of`）→ 审核 → 接受（接受就马上移动，见下）。
+- `decide reject|reset|redo --root 根目录名 路径…`：拒绝、撤回决定、让模型重新分析。
 
 **接受提议 = 马上移动文件**（mover 可写时，服务器一接受就开始移动；正在移动时接受的，移完这批接着移）：和下面一样，每次都要用户明确同意，先告诉用户哪些包移到哪里。
-- `decide accept --root nas 路径…`：接受提议。
-- `accept-all --root nas --category 01_2D/UI`：接受列表里这一类的全部提议。先用 `units` 告诉用户有多少个。
-- `retarget --root nas 路径 01_2D/UI/新名字`：改目标并接受（分类用 `organize` 返回的 `categories`）。目标写 `_待删除/名字` 就是马上移进 `_待删除`。
+- `decide accept --root 根目录名 路径…`：接受提议。
+- `accept-all --root 根目录名 --category 01_2D/UI`：接受列表里这一类的全部提议。先用 `units` 告诉用户有多少个。
+- `retarget --root 根目录名 路径 01_2D/UI/新名字`：改目标并接受（分类用 `organize` 返回的 `categories`）。目标写 `_待删除/名字` 就是马上移进 `_待删除`。
 - 返回里 `moving` 为 true 表示已开始移动；进度看 `moves`。
 - `keep`（重复的包改为保留这一份）、`split`（文件夹里每个子文件夹各算一个包）、`join`（整个文件夹算一个包）、`unsplit`（撤销拆开）。
-- `tag --root nas 包路径…` 让模型给包打视角、画风、题材标签（也占模型）。不给包路径：给已分析过、还没标签的包全部补打（可加 `--prefix 文件夹`）。整理分析给每个包提议时会一起打标签，不用再单独打。
+- `tag --root 根目录名 包路径…` 让模型给包打视角、画风、题材标签（也占模型）。不给包路径：给已分析过、还没标签的包全部补打（可加 `--prefix 文件夹`）。整理分析给每个包提议时会一起打标签，不用再单独打。
 
-**动 NAS 上的文件、改服务器：每次都要用户明确同意**
-- `move apply --root nas`：把已接受但还没移动的包（比如上次移动出错、被停止，或当时 NAS 只读）移到目标位置。`move-plan --root nas` 看有哪些和 `problems`（移不了的原因）。
-- `move undo --root nas --journal 20261118-101500.jsonl`：撤销某一次移动（名字在 `moves` 的 `history` 里）。
-- `move recover --root nas`：`unsettled` 大于 0 时，把上次中断的移动收尾。
-- `move unpack --root nas --password 密码 [--limit N] [路径…]`：把带密码的压缩包解成文件夹（`locked` 列出哪些可以解），原压缩包放进 `_待删除`。
-- `move verify --root nas 路径…`：只读，检查压缩包有没有损坏。用户问某个包坏没坏时可以直接用。
-- `move repair --root nas 副本1 副本2…`：用几份各坏一处的副本拼出一份完好的。`move lift --root nas 路径…`：外层压缩包里只套着另一个压缩包时，拆掉外层；套着好几个压缩包时（合集，如一个 rar 里有十几个 DAZ 产品的 zip 和预览图），把它们和图片解到一个和外层同名的文件夹里，每对同名的 zip 和图片各算一个包；外层旁边的同名封面跟着放进文件夹当 `Preview`（合集里每个产品已有图片时移进 `_待删除`）。里面还有别的素材时不动。路径给的是一张图片 `X.jpg`、旁边有同名文件夹 `X` 时，按同样的规则把这张封面收进文件夹。外层带密码时：不给 `--password` 就先试不用密码，再依次试服务器上存的密码（见下面的 `settings-set passwords`）；给了 `--password` 就只用它。
-- **`move purge --root nas`：永久删除 `_待删除` 文件夹里的全部文件，不进 NAS 回收站，删了找不回来。** 先跑 `trash --root nas`，把文件数和总大小告诉用户；只有用户明确说“永久删除”才执行，绝不自己决定删除。
+**动素材库里的文件、改服务器：每次都要用户明确同意**
+- `move apply --root 根目录名`：把已接受但还没移动的包（比如上次移动出错、被停止，或当时素材目录只读）移到目标位置。`move-plan --root 根目录名` 看有哪些和 `problems`（移不了的原因）。
+- `move undo --root 根目录名 --journal 20261118-101500.jsonl`：撤销某一次移动（名字在 `moves` 的 `history` 里）。
+- `move recover --root 根目录名`：`unsettled` 大于 0 时，把上次中断的移动收尾。
+- `move unpack --root 根目录名 --password 密码 [--limit N] [路径…]`：把带密码的压缩包解成文件夹（`locked` 列出哪些可以解），原压缩包放进 `_待删除`。
+- `move verify --root 根目录名 路径…`：只读，检查压缩包有没有损坏。用户问某个包坏没坏时可以直接用。
+- `move repair --root 根目录名 副本1 副本2…`：用几份各坏一处的副本拼出一份完好的。`move lift --root 根目录名 路径…`：外层压缩包里只套着另一个压缩包时，拆掉外层；套着好几个压缩包时（合集，如一个 rar 里有十几个 DAZ 产品的 zip 和预览图），把它们和图片解到一个和外层同名的文件夹里，每对同名的 zip 和图片各算一个包；外层旁边的同名封面跟着放进文件夹当 `Preview`（合集里每个产品已有图片时移进 `_待删除`）。里面还有别的素材时不动。路径给的是一张图片 `X.jpg`、旁边有同名文件夹 `X` 时，按同样的规则把这张封面收进文件夹。外层带密码时：不给 `--password` 就先试不用密码，再依次试服务器上存的密码（见下面的 `settings-set passwords`）；给了 `--password` 就只用它。
+- **`move purge --root 根目录名`：永久删除 `_待删除` 文件夹里的全部文件，不进任何回收站，删了找不回来。** 先跑 `trash --root 根目录名`，把文件数和总大小告诉用户；只有用户明确说“永久删除”才执行，绝不自己决定删除。
 - `move-stop`：做完手上这个包后停下。文件任务进行时，扫描和分析会等它做完。
 - `settings-set caption '{"model": "qwen3-vl"}'`、`settings-set embedding '{"enabled": true}'`：改看图模型、语义搜索的设置，只传要改的字段（看图模型：`base_url`、`model`、`api_key`、`workers`、`retries`、`retry_wait`、`max_failures`；语义搜索：`enabled`、`base_url`、`model`、`api_key`、`image_format`、`batch_size`）。key 只能写不能读；改了接口地址却没给新 key 时，旧 key 会被清掉。改完用 `settings-test caption`（描述一张示例图）或 `settings-test embedding` 试一下。改前告诉用户要改成什么。
 - `settings-set passwords '{"add": ["密码"]}'`：存一个拆外层时自动尝试的压缩包密码（`{"passwords": [...]}` 整个替换，`[]` 清空）。存在服务器的数据目录里，只能写不能读：`settings` 只显示有几个。密码只在用户给出时才存。
 - `update-run check` 查有没有新版本（`update` 里的 `behind`、`pending`）；`update-run update` 安装新版本并重启所有服务，约一分钟。重启会打断正在进行的扫描和分析（下载会续传），先用 `tasks` 看有没有扫描在跑，告诉用户再更新；更新完扫描不会自动接着做，需要时再 `scan`。`update-stop` 在重启前停下。
-- 扫描卡在 `walk` 不动、`scan/stop` 也停不下：多半是 NAS 上某个坏目录让 NFS 读挂起（内核 D 状态，日志里一行都没有）。在 Docker 主机上 `ps -eo pid,stat,wchan:24,args | awk '$2 ~ /D/'` 找卡住的进程，`ls -l /proc/<pid>/fd | grep assets` 看它最后打开的路径；把该路径写进服务器 `.env` 的 `ASSET_SKIP_PATHS`（分号分隔、相对库根）再 `update-run update`，扫描就能走完，坏目录等 NAS 修好再放出来。
+- 扫描卡在 `walk` 不动、`scan/stop` 也停不下：多半是存储上某个坏目录让网络共享（如 NFS）读挂起（内核 D 状态，日志里一行都没有）。在 Docker 主机上 `ps -eo pid,stat,wchan:24,args | awk '$2 ~ /D/'` 找卡住的进程，`ls -l /proc/<pid>/fd | grep assets` 看它最后打开的路径；把该路径写进服务器 `.env` 的 `ASSET_SKIP_PATHS`（分号分隔、相对库根）再 `update-run update`，扫描就能走完，坏目录等存储修好再放出来。
 
 ## 出错
 
@@ -135,7 +135,7 @@ python scripts/asset_store.py tasks
 
 | 状态码 | 含义 |
 |---|---|
-| 404 | id 不存在，或者文件已从 NAS 删除，需要重新扫描 |
+| 404 | id 不存在，或者文件已从素材库删除，需要重新扫描 |
 | 409 | 功能没启用（比如语义搜索、看图描述），或已有任务在跑，或下载服务没运行；外部网站下载时表示这个网站要 key |
 | 413 | 包里的文件太大，只能整包下载 |
 | 415 | 这类压缩包不能单独取文件，或者没有缩略图 |
@@ -166,7 +166,7 @@ GET 请求不需要认证。POST 请求要带请求头 `X-Requested-With: anythi
 | 给压缩包配封面 | `PUT /api/packs/cover?path=<压缩包路径>`，body 为图片本身，带 `X-Requested-With`；`DELETE` 同一地址把压缩包旁边的同名图片移进 `_待删除` |
 | 补产品编号 | `PUT /api/packs/product-id?path=<包路径>&product_id=RT58588`，带 `X-Requested-With` |
 | 扫描 | `POST /api/scan`，body 为 `{}` |
-| 描述图片 | `POST /api/captions`，body 为 `{"root":"nas","prefix":"文件夹","redo":false}` |
+| 描述图片 | `POST /api/captions`，body 为 `{"root":"根目录名","prefix":"文件夹","redo":false}` |
 | 停止描述 | `POST /api/captions/stop` |
 | 停止扫描 | `POST /api/scan/stop` |
 | 下载链接到素材库 | `POST /api/downloads`，body 为 `{"url":"https://…/a.zip","title":"可选"}` |
@@ -178,10 +178,10 @@ GET 请求不需要认证。POST 请求要带请求头 `X-Requested-With: anythi
 | 下载外部素材到素材库 | `POST /api/external/{source}/{id}/download`，body 为 `{"option":"fbx/1k"}`（可加 `"root"`） |
 | 哪些网站的 key 已填 | `GET /api/external/keys` |
 | 各类文件数 | `GET /api/stats` |
-| 整理分析 | `GET /api/organize`；开始 `POST /api/organize`，body 为 `{"root":"nas","prefix":"","redo":false}`；停止 `POST /api/organize/stop` |
+| 整理分析 | `GET /api/organize`；开始 `POST /api/organize`，body 为 `{"root":"根目录名","prefix":"","redo":false}`；停止 `POST /api/organize/stop` |
 | 整理建议 | `GET /api/organize/units?root=&show=proposed&category=&q=&limit=&offset=`；包的图片 `GET /api/organize/units/pictures?root=&path=` |
 | 审核建议 | `POST /api/organize/units/decide` `{"root","paths":[…],"action":"accept"}`、`/units/accept-all` `{"root","show","category","q"}`、`/units/target` `{"root","path","target"}`、`/units/keep`、`/api/organize/split`、`/join`、`/unsplit` `{"root","path"}` |
-| 文件任务 | `GET /api/organize/moves`；预览 `GET /api/organize/moves/plan?root=`、`/trash?root=`、`/locked?root=`；开始 `POST /api/organize/moves` `{"action":"apply","root":"nas"}`（undo 加 `journal`，unpack 加 `password`，verify/repair/lift 加 `paths`）；停止 `POST /api/organize/moves/stop` |
+| 文件任务 | `GET /api/organize/moves`；预览 `GET /api/organize/moves/plan?root=`、`/trash?root=`、`/locked?root=`；开始 `POST /api/organize/moves` `{"action":"apply","root":"根目录名"}`（undo 加 `journal`，unpack 加 `password`，verify/repair/lift 加 `paths`）；停止 `POST /api/organize/moves/stop` |
 | 打标签 | `GET /api/organize/tags`；`POST /api/organize/tags` `{"root","paths":[…]}` 或 `{"root","prefix"}`（已分析、没标签的全部）；`POST /api/organize/tags/stop` |
 | 设置 | `GET /api/settings/caption`、`/api/settings/embedding`；修改 `PUT` 同一地址，body 为要改的字段；测试 `POST …/test` |
 | 更新 | `GET /api/update`；`POST /api/update` `{"action":"check"}` 或 `{"action":"update"}`；`POST /api/update/stop` |

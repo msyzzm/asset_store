@@ -170,7 +170,7 @@ export function mountModelViewer(container, url, onStatus, toolbar, maxBytes) {
     onStatus('下载中…');
     const resp = await fetch(url, { signal: abort.signal });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    // The index's size may be stale (file replaced on the NAS since the scan): check the real one.
+    // The index's size may be stale (file replaced on the storage since the scan): check the real one.
     if (Number(resp.headers.get('Content-Length')) > maxBytes) {
       abort.abort();
       throw new Error('文件已变大，超过预览上限，请下载后查看');

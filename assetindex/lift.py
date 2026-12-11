@@ -30,7 +30,7 @@ class LiftError(Exception):
 
 
 class LiftHalfDone(LiftError):
-    """The NAS changed but not all the way: the message says what is where."""
+    """The storage changed but not all the way: the message says what is where."""
 
 
 def _ext(path: str) -> str:
@@ -108,7 +108,7 @@ def lift_one(base: Path, rel: str, password: str | None, companions: list[str],
 def _swap(src: Path, inner: Path, dest: Path, aside: Path, same: bool, move: Mover) -> None:
     """The inner archive in, the outer aside, in the order that leaves the least to mend
     if a move fails: inner first, unless it takes the outer's place. Raises LiftHalfDone
-    when the NAS changed but the job did not finish."""
+    when the storage changed but the job did not finish."""
     if not same:
         _first(move, inner, dest)
         try:

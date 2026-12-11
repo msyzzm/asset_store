@@ -144,7 +144,7 @@ def test_walk_reports_how_many_files_it_has_seen(conn, asset_root):
 
 
 def test_a_skipped_folder_is_not_walked_and_its_rows_are_kept(conn, asset_root):
-    (asset_root / "Bad" / "broken_folder").mkdir(parents=True)  # would hang on the NAS
+    (asset_root / "Bad" / "broken_folder").mkdir(parents=True)  # would hang on a network share
     (asset_root / "Bad" / "outside.txt").write_bytes(b"seen")
     scan_root(conn, "art", asset_root, skip=("Bad/broken_folder",))
     assert "Bad/broken_folder/x" not in _rows(conn)

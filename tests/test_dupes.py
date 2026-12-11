@@ -162,7 +162,7 @@ def test_lone_files_are_never_called_twins_on_their_samples_alone(library, monke
     conn, settings = library
 
     def unreadable(path):
-        raise OSError("NAS went away")
+        raise OSError("storage went away")
 
     monkeypatch.setattr(dupes, "file_hash", unreadable)
     hash_pending(conn, settings, "lib")

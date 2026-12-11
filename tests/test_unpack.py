@@ -17,7 +17,7 @@ PAGE = {"X-Requested-With": "fetch"}
 
 
 def locked_7z(path, files, password=PASSWORD):
-    """A 7z whose names are encrypted too, as the ones on the NAS."""
+    """A 7z whose names are encrypted too, as some in the library."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with py7zr.SevenZipFile(path, "w", password=password, header_encryption=password is not None) as z:
         for name, data in files.items():
