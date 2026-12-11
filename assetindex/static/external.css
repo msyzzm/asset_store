@@ -1,21 +1,34 @@
-/* 外部素材 page. Cards, wells and the dialog come from style.css; colours are its tokens. */
+/* 获取素材 page's 外部网站 tab, and the 网站账号 cards on 设置. Cards, wells and the dialog
+   come from style.css; colours are its tokens. */
 
-.bar .home { color: inherit; text-decoration: none; }
-.bar .home:hover { text-decoration: underline; }
-.x-form { display: flex; flex: 1; gap: 8px; min-width: 0; }
-.x-form #q { flex: 1; min-width: 0; font-size: 15px; }
-.x-sources { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 0 20px 10px; font-size: 13px; }
+.x-form { display: flex; gap: 8px; max-width: 760px; }
+.x-form #x-q {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.x-form #x-q:focus-visible { outline: 2px solid var(--select); outline-offset: -1px; }
+.x-form .btn { height: 40px; }
+.x-sources { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 12px 0 0; font-size: 13px; color: var(--side-text); }
 .x-sources label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
-.x-hint { margin: 12px 20px 0; padding: 8px 12px; background: var(--surface); border-left: 3px solid var(--accent); }
+.x-hint { margin: 12px 0 0; padding: 8px 12px; background: var(--surface); border-left: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; }
+#x-results .grid { padding: 12px 0 20px; }
 
 .x-source { margin-top: 18px; }
-.x-source-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 0 20px; }
+.x-source-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
 .x-source-head h2 { margin: 0; font-size: 17px; }
 .x-source-head .x-count { color: var(--muted); font-family: var(--num); }
 .x-source-head a { margin-left: auto; color: var(--accent); font-size: 13px; }
-.x-error { margin: 8px 20px 0; color: var(--danger); }
-.x-empty { margin: 8px 20px 0; color: var(--muted); }
-.x-notice { margin: 8px 20px 0; padding: 6px 10px; background: var(--surface); border-left: 3px solid var(--busy); }
+.x-error { margin: 8px 0 0; color: var(--danger); }
+.x-empty { margin: 8px 0 0; color: var(--muted); }
+.x-notice { margin: 8px 0 0; padding: 6px 10px; background: var(--surface); border-left: 3px solid var(--busy); }
 .x-source .more { margin-top: 0; }
 
 /* kind on the left, library state on the right, over the picture */

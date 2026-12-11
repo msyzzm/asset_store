@@ -24,41 +24,15 @@ const ENGINE_LABELS = { unreal: 'UE', unity: 'Unity', daz: 'DAZ' };
 const MODEL_EXTS = new Set(['fbx']);
 // Parsing runs on the main thread; bigger files would freeze the tab for many seconds.
 const MAX_MODEL_BYTES = 64 * 1024 * 1024;
-const SCAN_POLL_MS = 5000;
-// Idle, still look now and then: scheduled scans start on their own.
-const SCAN_IDLE_POLL_MS = 15000;
-// The scanner starts a requested scan within its 60 s minimum gap plus a poll.
-const SCAN_START_TIMEOUT_MS = 2 * 60 * 1000;
 
 // /api/agent/packs gives at most 50 a page.
 const PACK_PAGE_SIZE = 48;
 const DIM_LABELS = { '2D': '2D', '3D': '3D', audio: '音频' };
 
-const $ = (id) => document.getElementById(id);
-const state = { q: '', kind: '', view: 'packs', prefix: '', cat: '', angle: '', style: '', sort: '', offset: 0, requestSeq: 0, viewerSeq: 0, stopPlayer: null, stopModel: null, scanBusy: false, scanTimer: 0, scanSeq: 0, scanWaitingSince: null };
+const state = { q: '', kind: '', view: 'packs', prefix: '', cat: '', angle: '', style: '', sort: '', offset: 0, requestSeq: 0, viewerSeq: 0, stopPlayer: null, stopModel: null };
 const frameCache = new Map();
 // Only one card plays at a time; a re-rendered grid never fires mouseleave, so stop it explicitly.
 let stopHover = null;
-
-// Filenames are untrusted: always set text via textContent, never innerHTML.
-function el(tag, attrs = {}, children = []) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (key === 'text') node.textContent = value;
-    else if (key === 'className') node.className = value;
-    else node.setAttribute(key, value);
-  }
-  node.append(...children);
-  return node;
-}
-
-function formatSize(bytes) {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let n = bytes;
-  let i = 0;
-  while (n >= 1024 && i < units.length - 1) { n /= 1024; i += 1; }
-  return `${n.toFixed(i ? 1 : 0)} ${units[i]}`;
-}
 
 function dirname(relPath) {
   const cut = relPath.lastIndexOf('/');
@@ -749,129 +723,6 @@ async function loadStats() {
   }
 }
 
-function formatTime(epochSeconds) {
-  return new Date(epochSeconds * 1000).toLocaleString('zh-CN', { hour12: false });
-}
-
-const SCAN_PHASES = {
-  walk: '查看文件', archives: '读取压缩包目录', previews: '生成压缩包预览',
-  prune: '清理缩略图缓存', embed_text: '计算文字搜索向量', embed_image: '计算图片搜索向量',
-};
-
-// Which root and step a running scan is on, and how far it got.
-function scanProgressText(status) {
-  const where = status.root ? `${status.root}：` : '';
-  const phase = SCAN_PHASES[status.phase];
-  if (!phase) return `${formatTime(status.started)} 开始`;
-  const done = status.done.toLocaleString();
-  if (status.total != null) return `${where}${phase} ${done}/${status.total.toLocaleString()}`;
-  return status.phase === 'walk' ? `${where}${phase}，已看到 ${done} 个` : `${where}${phase}`;
-}
-
-// "1 小时 5 分", "12 分钟", "不到 1 分钟"
-function duration(seconds) {
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 1) return '不到 1 分钟';
-  if (minutes < 60) return `${minutes} 分钟`;
-  return `${Math.floor(minutes / 60)} 小时 ${minutes % 60} 分`;
-}
-
-function scanTimeText(status) {
-  if (status.elapsed == null) return '';
-  const left = status.eta == null ? '' : `，这一步还要约 ${duration(status.eta)}`;
-  return `，已用 ${duration(status.elapsed)}${left}`;
-}
-
-function scanText(status) {
-  if (status.running && status.stopping) return '正在停止：处理完手上这个文件夹或压缩包就停…';
-  if (status.running) return `正在扫描 ${scanProgressText(status)}${scanTimeText(status)}`;
-  if (status.requested) return '已请求扫描，扫描器一分钟内会开始…';
-  if (status.finished == null) {
-    return status.ok === false ? '上次扫描中途断了（扫描器被强制退出？看扫描日志）' : '';
-  }
-  if (status.stopped) return `上次扫描：${formatTime(status.finished)} 手动停止，已扫的保留，没扫完的下次接着扫`;
-  const problem = status.ok === false ? '，有问题，看扫描日志' : '';
-  return `上次扫描：${formatTime(status.finished)} 完成${problem}`;
-}
-
-// Polls while a scan is pending or running; when it ends, reloads stats (and results,
-// unless the user has paged further down).
-async function refreshScan(status) {
-  clearTimeout(state.scanTimer);
-  const seq = ++state.scanSeq;
-  if (!status) {
-    try {
-      const resp = await fetch('/api/scan');
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      status = await resp.json();
-    } catch (err) {
-      if (seq !== state.scanSeq) return;
-      showScanTask(`扫描状态未知：${err.message}`, false, true);
-      state.scanTimer = setTimeout(refreshScan, state.scanBusy ? SCAN_POLL_MS : SCAN_IDLE_POLL_MS);
-      return;
-    }
-    if (seq !== state.scanSeq) return; // a newer refresh (e.g. the button) superseded this one
-  }
-  const waiting = status.requested && !status.running;
-  state.scanWaitingSince = waiting ? (state.scanWaitingSince ?? Date.now()) : null;
-  if (waiting && Date.now() - state.scanWaitingSince > SCAN_START_TIMEOUT_MS) {
-    state.scanBusy = false;
-    $('scan').hidden = false;
-    showScanTask('扫描器没有响应：scanner 容器可能没在运行', false, true);
-    state.scanTimer = setTimeout(refreshScan, SCAN_IDLE_POLL_MS);
-    return;
-  }
-  const busy = status.requested || status.running;
-  if (state.scanBusy && !busy) {
-    loadStats();
-    if (state.offset <= PAGE_SIZE) search();
-  }
-  state.scanBusy = busy;
-  $('scan').hidden = busy;
-  $('scan-stop').hidden = !busy || Boolean(status.stopping);
-  const bar = $('scan-task-bar');
-  bar.hidden = !status.running || status.total == null;
-  bar.max = Math.max(1, status.total ?? 1);
-  bar.value = status.done ?? 0;
-  showScanTask(scanText(status) || '空闲', busy, status.ok === false && !status.stopped && !busy);
-  state.scanTimer = setTimeout(refreshScan, busy ? SCAN_POLL_MS : SCAN_IDLE_POLL_MS);
-}
-
-function showScanTask(text, busy, failed) {
-  const row = $('task-scan');
-  row.classList.toggle('busy', busy);
-  row.classList.toggle('failed', failed);
-  if ($('scan-status').textContent !== text) $('scan-status').textContent = text;  // polls repeat it
-  $('scan-status').title = text;
-}
-
-async function requestScan() {
-  $('scan').hidden = true;
-  state.scanWaitingSince = null;
-  try {
-    // The header proves the request comes from this page (see api_scan_request).
-    const resp = await fetch('/api/scan', { method: 'POST', headers: { 'X-Requested-With': 'fetch' } });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    await refreshScan(await resp.json());
-  } catch (err) {
-    $('scan').hidden = false;
-    showScanTask(`请求扫描失败：${err.message}`, false, true);
-  }
-}
-
-async function stopScan() {
-  $('scan-stop').hidden = true;
-  try {
-    const resp = await fetch('/api/scan/stop', { method: 'POST', headers: { 'X-Requested-With': 'fetch' } });
-    // 409: it ended meanwhile; the refresh below shows how.
-    if (!resp.ok && resp.status !== 409) throw new Error(`HTTP ${resp.status}`);
-    await refreshScan(resp.ok ? await resp.json() : undefined);
-  } catch (err) {
-    $('scan-stop').hidden = false;
-    showScanTask(`没能停止：${err.message}`, true, true);
-  }
-}
-
 function readUrl() {
   const params = new URLSearchParams(location.search);
   $('q').value = params.get('q') ?? '';
@@ -923,13 +774,15 @@ function init() {
     $('v-preview').replaceChildren();
   });
 
-  $('scan').addEventListener('click', requestScan);
-  $('scan-stop').addEventListener('click', stopScan);
+  // A scan or a caption job finished: new numbers, and new results unless paged further down
+  document.addEventListener('library-changed', () => {
+    loadStats();
+    if (state.offset <= PAGE_SIZE) search();
+  });
 
   loadStats();
   loadFacets();
   search();
-  refreshScan();
 }
 
 init();

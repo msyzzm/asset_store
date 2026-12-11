@@ -3,36 +3,57 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>素材整理</title>
+  <title>整理</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="layout.css">
   <link rel="stylesheet" href="organize.css">
 </head>
-<body>
-  <header class="bar">
-    <div class="bar-main">
-      <h1><a class="home" href="/">素材库</a> / 整理</h1>
+<body class="app">
+  <div class="content page organize">
+    <header class="page-head">
+      <h1>整理</h1>
+      <p>分析只生成建议：找出重复的包，给每个包建议一个分类和名字，<strong>不会移动任何文件</strong>。在列表里点「确认」，才会马上把那个包移到建议的位置（可以在移动记录里撤销）。</p>
+    </header>
+    <div class="page-tabs" role="tablist" aria-label="整理">
+      <button id="tab-review" class="page-tab" type="button" role="tab" data-tab="review" aria-controls="panel-review">待审建议</button>
+      <button id="tab-moves" class="page-tab" type="button" role="tab" data-tab="moves" aria-controls="panel-moves">移动与记录</button>
+      <button id="tab-locked" class="page-tab" type="button" role="tab" data-tab="locked" aria-controls="panel-locked">加密包 / 待删除</button>
+      <button id="tab-cats" class="page-tab" type="button" role="tab" data-tab="cats" aria-controls="panel-cats">目录方案</button>
     </div>
-  </header>
-  <main class="organize">
-    <p class="org-notice">这一步只生成整理建议：找出重复的包，给每个包建议一个分类和名字。分析<strong>不会移动任何文件</strong>；在下面的列表里点「确认」，才会马上把那个包移到建议的位置（可以在移动记录里撤销）。</p>
 
-    <section class="org-summary" id="o-summary" aria-live="polite"></section>
-    <details class="org-damaged" id="o-damaged" hidden></details>
+    <section id="panel-review" class="tab-panel" role="tabpanel" data-panel="review" aria-labelledby="tab-review">
+      <section class="org-summary" id="o-summary" aria-live="polite"></section>
+      <details class="org-damaged" id="o-damaged" hidden></details>
 
-    <section class="org-run">
-      <form id="o-form" class="org-form">
-        <label>根目录 <select name="root"></select></label>
-        <label class="grow">只分析这个文件夹（留空 = 全部）<input name="prefix" autocomplete="off" placeholder="例如 2DPixel"></label>
-        <label class="check"><input name="redo" type="checkbox"> 没确认的建议也重新问一遍</label>
-        <button id="o-start" class="btn" type="submit">开始分析</button>
-        <button id="o-stop" class="btn secondary" type="button" hidden>停止</button>
-      </form>
-      <progress id="o-bar" class="org-bar" max="1" value="0" hidden></progress>
-      <p id="o-status" class="org-status" aria-live="polite"></p>
+      <section class="org-run">
+        <form id="o-form" class="org-form">
+          <label>根目录 <select name="root"></select></label>
+          <label class="grow">只分析这个文件夹（留空 = 全部）<input name="prefix" autocomplete="off" placeholder="例如 2DPixel"></label>
+          <label class="check"><input name="redo" type="checkbox"> 没确认的建议也重新问一遍</label>
+          <button id="o-start" class="btn" type="submit">开始分析</button>
+          <button id="o-stop" class="btn secondary" type="button" hidden>停止</button>
+        </form>
+        <progress id="o-bar" class="org-bar" max="1" value="0" hidden></progress>
+        <p id="o-status" class="org-status" aria-live="polite"></p>
+      </section>
+
+      <nav class="org-tabs" id="o-tabs" aria-label="筛选"></nav>
+      <div class="org-tools">
+        <select id="o-category" aria-label="分类"><option value="">全部分类</option></select>
+        <input id="o-q" type="search" placeholder="按路径或目标筛选" autocomplete="off" aria-label="按路径或目标筛选">
+        <label class="check"><input id="o-all" type="checkbox"> 全选本页</label>
+        <button id="o-accept" class="btn" type="button">确认选中</button>
+        <button id="o-reject" class="btn secondary" type="button">拒绝选中</button>
+        <button id="o-redo" class="btn secondary" type="button" title="清掉建议，下次开始分析时重新问模型（已确认的不动）">重新分析选中</button>
+        <button id="o-accept-all" class="btn" type="button" hidden title="确认当前列出的这个分类的全部包，不只本页">确认这个分类全部</button>
+      </div>
+      <p id="o-count" class="hint"></p>
+      <ul id="o-list" class="org-list"></ul>
+      <button id="o-more" class="more" type="button" hidden>加载更多</button>
     </section>
 
-    <section class="org-move" aria-labelledby="m-title">
-      <h2 id="m-title">执行整理</h2>
+    <section id="panel-moves" class="tab-panel org-move" role="tabpanel" data-panel="moves" aria-labelledby="tab-moves" hidden>
+      <h2 id="m-title" class="visually-hidden">移动与记录</h2>
       <p id="m-mount" class="hint"></p>
       <div class="org-move-actions">
         <button id="m-start" class="btn secondary" type="button" disabled title="确认过但还没移动的包（比如上次移动出错或被停止）">移动已确认的</button>
@@ -43,45 +64,38 @@
       <p id="m-status" class="org-status" aria-live="polite"></p>
       <p id="m-error" class="org-move-error" role="alert"></p>
       <ul id="m-job-problems" class="org-move-list"></ul>
-      <div id="m-locked" class="org-locked" hidden>
-        <h3>带密码的压缩包</h3>
-        <p id="m-locked-summary" class="hint"></p>
-        <form id="m-unpack-form" class="org-move-actions">
-          <label>解压密码 <input id="m-password" name="password" type="text" autocomplete="off" maxlength="200" required></label>
-          <button id="m-unpack" class="btn secondary" type="submit">全部解开</button>
-        </form>
-      </div>
-      <div id="m-trash" class="org-locked" hidden>
-        <h3>待删除</h3>
-        <p id="m-trash-summary" class="hint"></p>
-        <div class="org-move-actions">
-          <button id="m-purge" class="btn secondary danger" type="button">永久删除</button>
-        </div>
-      </div>
       <h3>移动记录</h3>
       <p id="m-history-empty" class="hint">还没有移动过。</p>
       <ul id="m-history" class="org-move-list"></ul>
     </section>
 
-    <details class="org-cats">
-      <summary>目录方案（建议会放到这些文件夹下）</summary>
-      <ul id="o-cats"></ul>
-    </details>
+    <section id="panel-locked" class="tab-panel org-move" role="tabpanel" data-panel="locked" aria-labelledby="tab-locked" hidden>
+      <p class="hint locked-none">没有带密码的压缩包，也没有待删除的包。</p>
+      <div class="org-pair">
+        <div id="m-locked" class="org-locked" hidden>
+          <h3>带密码的压缩包</h3>
+          <p id="m-locked-summary" class="hint"></p>
+          <form id="m-unpack-form" class="org-move-actions">
+            <label>解压密码 <input id="m-password" name="password" type="text" autocomplete="off" maxlength="200" required></label>
+            <button id="m-unpack" class="btn secondary" type="submit">全部解开</button>
+          </form>
+        </div>
+        <div id="m-trash" class="org-locked" hidden>
+          <h3>待删除</h3>
+          <p id="m-trash-summary" class="hint"></p>
+          <div class="org-move-actions">
+            <button id="m-purge" class="btn secondary danger" type="button">永久删除</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    <nav class="org-tabs" id="o-tabs" aria-label="筛选"></nav>
-    <div class="org-tools">
-      <select id="o-category" aria-label="分类"><option value="">全部分类</option></select>
-      <input id="o-q" type="search" placeholder="按路径或目标筛选" autocomplete="off">
-      <label class="check"><input id="o-all" type="checkbox"> 全选本页</label>
-      <button id="o-accept" class="btn" type="button">确认选中</button>
-      <button id="o-reject" class="btn secondary" type="button">拒绝选中</button>
-      <button id="o-redo" class="btn secondary" type="button" title="清掉建议，下次开始分析时重新问模型（已确认的不动）">重新分析选中</button>
-      <button id="o-accept-all" class="btn" type="button" hidden title="确认当前列出的这个分类的全部包，不只本页">确认这个分类全部</button>
-    </div>
-    <p id="o-count" class="hint"></p>
-    <ul id="o-list" class="org-list"></ul>
-    <button id="o-more" class="more" type="button" hidden>加载更多</button>
-  </main>
+    <section id="panel-cats" class="tab-panel org-cats" role="tabpanel" data-panel="cats" aria-labelledby="tab-cats" hidden>
+      <p class="hint">分析给出的建议会放到这些文件夹下。</p>
+      <ul id="o-cats"></ul>
+    </section>
+  </div>
+
   <dialog id="o-viewer" class="viewer org-viewer" aria-labelledby="ov-title">
     <div class="viewer-head">
       <h2 id="ov-title"></h2>
@@ -95,6 +109,16 @@
     <div id="ov-strip" class="org-viewer-strip" hidden></div>
     <p id="ov-info" class="hint"></p>
   </dialog>
+
+  <script src="common.js"></script>
+  <script src="shell.js"></script>
+  <script src="scan-bar.js"></script>
+  <script src="captions.js"></script>
+  <script src="update.js"></script>
+  <script src="organize-bar.js"></script>
+  <script src="files-bar.js"></script>
+  <script src="downloads.js"></script>
+  <script src="uploads.js"></script>
   <script src="organize.js"></script>
   <script src="organize-move.js"></script>
 </body>

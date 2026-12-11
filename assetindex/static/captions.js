@@ -1,7 +1,7 @@
 'use strict';
 
-// "看图描述" dialog: a folder scope, start/stop and progress (the model is set in "设置").
-// Loaded after app.js ($, el) and settings.js (PAGE_HEADERS, errorText).
+// "看图描述": its task row on every page; on the 任务 page also the form that picks a folder
+// and starts it (the model is set in "设置"). Loaded after common.js and shell.js.
 
 const CAPTION_POLL_MS = 3000;
 const CAPTION_IDLE_POLL_MS = 15000;  // a job can also start from another browser or the command line
@@ -9,7 +9,7 @@ const CAPTION_DEBOUNCE_MS = 300;
 const CAPTION_PICKUP_WARN_MS = 30000;
 const captionState = { timer: 0, countSeq: 0, folderSeq: 0, statusSeq: 0, debounce: 0, waitingSince: null, wasRunning: false };
 
-// Status comes from polls and from start/stop; only the latest request may update the dialog.
+// Status comes from polls and from start/stop; only the latest request may update the row.
 async function fetchCaptionStatus(url, options) {
   const seq = ++captionState.statusSeq;
   const status = await captionFetch(url, options);
@@ -37,6 +37,7 @@ function applyCaptionSettings(s) {
 }
 
 async function refreshCount() {
+  if (!$('c-scope')) return;
   const seq = ++captionState.countSeq;
   const scope = captionScope();
   if (!scope.root) return;
@@ -53,6 +54,7 @@ async function refreshCount() {
 }
 
 async function refreshFolders() {
+  if (!$('c-scope')) return;
   const seq = ++captionState.folderSeq;
   const scope = captionScope();
   if (!scope.root) return;
@@ -93,17 +95,6 @@ function captionStatusText(s) {
   return s.stopped ? `${summary}，已手动停止。` : `${summary}。`;
 }
 
-// Only touch text that changed: polls repeat it, and screen readers announce every write.
-function setText(node, text) {
-  if (node.textContent !== text) node.textContent = text;
-}
-
-// A task card's text: cut to two lines there, the whole of it on hover
-function setTaskText(node, text) {
-  setText(node, text);
-  if (node.title !== text) node.title = text;
-}
-
 function showProgress(bar, s) {
   bar.hidden = !s.running;
   bar.max = Math.max(1, s.total);
@@ -114,21 +105,21 @@ function applyCaptionStatus(s) {
   const busy = s.running || s.requested;
   captionState.waitingSince = s.requested && !s.running ? (captionState.waitingSince ?? Date.now()) : null;
   const text = captionStatusText(s);
-  setText($('c-status'), text);
-  $('c-stop').hidden = !busy;
-  $('c-start').hidden = busy;
-  showProgress($('c-bar'), s);
-  // The task bar under the header shows the same, with the dialog closed.
+  if ($('c-scope')) {
+    setText($('c-status'), text);
+    $('c-stop').hidden = !busy;
+    $('c-start').hidden = busy;
+    showProgress($('c-bar'), s);
+  }
   const row = $('task-caption');
   row.classList.toggle('busy', busy);
   row.classList.toggle('failed', !busy && Boolean(s.error));
-  setText($('caption-task-text'), text || '空闲');
-  $('caption-task-text').title = text;
+  setTaskText($('caption-task-text'), text || '空闲');
   $('caption-task-stop').hidden = !busy;
   showProgress($('caption-task-bar'), s);
   if (captionState.wasRunning && !busy) {  // just finished: new numbers and new captions
     refreshCount();
-    if (state.offset <= PAGE_SIZE) search();  // not when the user has paged further down
+    libraryChanged();
   }
   captionState.wasRunning = busy;
 }
@@ -141,7 +132,7 @@ async function refreshCaptionStatus() {
     await fetchCaptionStatus('/api/captions');
     busy = captionState.wasRunning;
   } catch (err) {
-    setText($('c-status'), `状态读取失败：${err.message}`);
+    if ($('c-scope')) setText($('c-status'), `状态读取失败：${err.message}`);
     setText($('caption-task-text'), `状态读取失败：${err.message}`);
     $('task-caption').classList.remove('busy');
     $('task-caption').classList.add('failed');
@@ -164,34 +155,37 @@ async function startCaptions(event) {
   refreshCaptionStatus();  // poll fast from now on
 }
 
+// The form's status line on the 任务 page; elsewhere the row (the next poll replaces it)
+function captionSay(text) {
+  if ($('c-status')) setText($('c-status'), text);
+  else setTaskText($('caption-task-text'), text);
+}
+
 async function stopCaptions() {
-  $('c-status').textContent = '正在停止（等当前这张图描述完）…';
+  captionSay('正在停止（等当前这张图描述完）…');
   try {
     await fetchCaptionStatus('/api/captions/stop', { method: 'POST', headers: PAGE_HEADERS });
   } catch (err) {
-    $('c-status').textContent = `没能停止：${err.message}`;
+    captionSay(`没能停止：${err.message}`);
   }
 }
 
-async function openCaptions() {
+async function initCaptionForm() {
+  $('c-scope').addEventListener('submit', startCaptions);
+  $('c-scope').addEventListener('input', scopeChanged);
+  $('c-stop').addEventListener('click', stopCaptions);
   try {
     applyCaptionSettings(await captionFetch('/api/settings/caption'));
   } catch (err) {
     $('c-status').textContent = `设置读取失败：${err.message}`;
   }
-  $('captions').showModal();
   refreshCount();
   refreshFolders();
-  refreshCaptionStatus();
 }
 
 function initCaptions() {
-  $('caption-task-open').addEventListener('click', openCaptions);
   $('caption-task-stop').addEventListener('click', stopCaptions);
-  $('c-close').addEventListener('click', () => $('captions').close());
-  $('c-scope').addEventListener('submit', startCaptions);
-  $('c-scope').addEventListener('input', scopeChanged);
-  $('c-stop').addEventListener('click', stopCaptions);
+  if ($('c-scope')) initCaptionForm();
   refreshCaptionStatus();
 }
 

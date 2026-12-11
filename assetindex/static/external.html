@@ -3,35 +3,72 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>外部素材</title>
+  <title>获取素材</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="layout.css">
   <link rel="stylesheet" href="external.css">
 </head>
-<body>
-  <header class="bar">
-    <div class="bar-main">
-      <h1><a class="home" href="/">素材库</a> / 外部素材</h1>
+<body class="app">
+  <div class="content page">
+    <header class="page-head">
+      <h1>获取素材</h1>
+      <p>三种方式都存到素材库的 <code>_下载</code> 文件夹，完成后自动扫描，再到「整理」里分类。</p>
+    </header>
+    <div class="page-tabs" role="tablist" aria-label="获取方式">
+      <button id="tab-web" class="page-tab" type="button" role="tab" data-tab="web" aria-controls="panel-web">外部网站</button>
+      <button id="tab-link" class="page-tab" type="button" role="tab" data-tab="link" aria-controls="panel-link">链接下载</button>
+      <button id="tab-upload" class="page-tab" type="button" role="tab" data-tab="upload" aria-controls="panel-upload">上传</button>
+    </div>
+
+    <section id="panel-web" class="tab-panel" role="tabpanel" data-panel="web" aria-labelledby="tab-web">
       <form id="x-form" class="x-form" role="search">
-        <input id="q" type="search" placeholder="英文关键词，比如 brick wall、sword、pixel art" autocomplete="off" autofocus>
+        <input id="x-q" type="search" placeholder="英文关键词，比如 brick wall、sword、pixel art" autocomplete="off" autofocus aria-label="英文关键词">
         <button class="btn" type="submit">搜索</button>
       </form>
-      <button id="x-keys-btn" class="btn secondary" type="button" title="Sketchfab、Freesound、Poly Pizza 要的 key">网站账号</button>
-    </div>
-    <div class="x-sources" role="group" aria-label="搜哪些网站">
-      <label><input type="checkbox" name="source" value="polyhaven" checked> Poly Haven</label>
-      <label><input type="checkbox" name="source" value="ambientcg" checked> ambientCG</label>
-      <label><input type="checkbox" name="source" value="opengameart" checked> OpenGameArt</label>
-      <label><input type="checkbox" name="source" value="itch" checked> itch.io</label>
-      <label><input type="checkbox" name="source" value="sketchfab" checked> Sketchfab</label>
-      <label><input type="checkbox" name="source" value="freesound" checked> Freesound</label>
-      <label><input type="checkbox" name="source" value="polypizza" checked> Poly Pizza</label>
-      <label><input type="checkbox" name="source" value="openverse_images" checked> Openverse 图片</label>
-      <label><input type="checkbox" name="source" value="openverse_audio" checked> Openverse 音频</label>
-      <span class="filters-note">看中了点开，选规格下载到素材库的 <code>_下载</code>。Poly Haven、ambientCG 都是 CC0；其他网站授权各异，详情里看（要署名的会给出署名文字）；itch.io 只按英文标签列免费素材，要到原页面手动下载。</span>
-    </div>
-  </header>
-  <p id="x-hint" class="x-hint" hidden>这些网站只认英文：试试 bricks、grass、rock、wood、sky、sword、pixel art。</p>
-  <main id="x-results"></main>
+      <div class="x-sources" role="group" aria-label="搜哪些网站">
+        <label><input type="checkbox" name="source" value="polyhaven" checked> Poly Haven</label>
+        <label><input type="checkbox" name="source" value="ambientcg" checked> ambientCG</label>
+        <label><input type="checkbox" name="source" value="opengameart" checked> OpenGameArt</label>
+        <label><input type="checkbox" name="source" value="itch" checked> itch.io</label>
+        <label><input type="checkbox" name="source" value="sketchfab" checked> Sketchfab</label>
+        <label><input type="checkbox" name="source" value="freesound" checked> Freesound</label>
+        <label><input type="checkbox" name="source" value="polypizza" checked> Poly Pizza</label>
+        <label><input type="checkbox" name="source" value="openverse_images" checked> Openverse 图片</label>
+        <label><input type="checkbox" name="source" value="openverse_audio" checked> Openverse 音频</label>
+      </div>
+      <p class="page-note">看中了点开，选规格下载到素材库的 <code>_下载</code>。Poly Haven、ambientCG 都是 CC0；其他网站授权各异，详情里看（要署名的会给出署名文字）；itch.io 只按英文标签列免费素材，要到原页面手动下载。Sketchfab、Freesound、Poly Pizza 要的 key 在 <a href="/settings.html#keys">设置 › 网站账号</a> 里填。</p>
+      <p id="x-hint" class="x-hint" hidden>这些网站只认英文：试试 bricks、grass、rock、wood、sky、sword、pixel art。</p>
+      <div id="x-results"></div>
+    </section>
+
+    <section id="panel-link" class="tab-panel" role="tabpanel" data-panel="link" aria-labelledby="tab-link" hidden>
+      <p class="page-note">贴一个文件的下载链接，服务器用 aria2 下载。文件大小不限；库里已有一模一样的文件时照样保留，标成「库里已有」，删不删你决定。</p>
+      <form id="d-form" class="panel-card form-row">
+        <label class="grow">下载链接 <input name="url" type="url" required placeholder="https://…/素材包.zip" autocomplete="off"></label>
+        <label>备注名（可不填） <input name="title" maxlength="300" autocomplete="off"></label>
+        <button class="btn" type="submit">下载</button>
+      </form>
+      <p id="d-status" class="settings-status" aria-live="polite"></p>
+      <ol id="d-list" class="dl-list" aria-label="下载列表"></ol>
+    </section>
+
+    <section id="panel-upload" class="tab-panel" role="tabpanel" data-panel="upload" aria-labelledby="tab-upload" hidden>
+      <div class="dropzone">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/></svg>
+        <p class="dropzone-title">把文件或文件夹拖到这里（拖到任何页面都行）</p>
+        <div class="viewer-actions">
+          <button id="u-files" class="btn" type="button">上传文件…</button>
+          <button id="u-folder" class="btn secondary" type="button">上传文件夹…</button>
+          <input id="u-files-input" type="file" multiple hidden>
+          <input id="u-folder-input" type="file" webkitdirectory hidden>
+        </div>
+        <p class="dropzone-note">几个文件各算一条；一个文件夹整体算一个包，保留子文件夹。隐藏文件和名字带 <code>\ : * ? " &lt; &gt; |</code> 的文件不传。传的时候别关页面，没有续传。</p>
+      </div>
+      <progress id="u-bar" class="task-bar dl-bar" hidden></progress>
+      <p id="u-status" class="settings-status" aria-live="polite"></p>
+      <ol id="u-list" class="dl-list" aria-label="上传列表"></ol>
+    </section>
+  </div>
 
   <dialog id="x-viewer" class="viewer x-viewer">
     <div class="viewer-head">
@@ -45,16 +82,15 @@
     <p id="xv-status" class="settings-status" aria-live="polite"></p>
   </dialog>
 
-  <dialog id="x-keys" class="viewer settings">
-    <div class="viewer-head">
-      <h2>网站账号</h2>
-      <button id="xk-close" class="icon-btn" type="button" aria-label="关闭">✕</button>
-    </div>
-    <p class="hint">这几个网站要你自己账号的 key，注册都免费。key 只保存在服务器上，保存后不会再显示出来。</p>
-    <div id="xk-sites" class="xk-sites"></div>
-    <p id="xk-status" class="settings-status" aria-live="polite"></p>
-  </dialog>
-
+  <script src="common.js"></script>
+  <script src="shell.js"></script>
+  <script src="scan-bar.js"></script>
+  <script src="captions.js"></script>
+  <script src="update.js"></script>
+  <script src="organize-bar.js"></script>
+  <script src="files-bar.js"></script>
+  <script src="downloads.js"></script>
+  <script src="uploads.js"></script>
   <script src="external.js"></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 'use strict';
 
-// "下载" row in the task bar and its dialog: links the fetcher service downloads with aria2
-// into the library's _下载 folder. Loaded after app.js (formatSize), settings.js
-// (PAGE_HEADERS, modelFetch), captions.js (setText) and files-bar.js (getJson, setBar, finishedAt).
+// "下载" and "上传" task rows, and on the 获取素材 page the 链接下载 tab: links the fetcher
+// service downloads with aria2 into the library's _下载 folder, and the lists of both.
+// Loaded after common.js and shell.js.
 
 const DL_POLL_MS = 2000;
 const DL_IDLE_POLL_MS = 15000;
@@ -119,8 +119,8 @@ function renderDownloads(state) {
     dlRenderRow('downloads', downs, dlRowText(state, downs), 'active'),
     dlRenderRow('uploads', ups, upRowText(ups), 'uploading'),
   ];
-  if ($('downloads').open) $('d-list').replaceChildren(...downs.map(dlItem));
-  if ($('uploads').open) $('u-list').replaceChildren(...ups.map(dlItem));
+  if (isShown($('d-list'))) $('d-list').replaceChildren(...downs.map(dlItem));
+  if (isShown($('u-list'))) $('u-list').replaceChildren(...ups.map(dlItem));
   return busy.some(Boolean);
 }
 
@@ -134,7 +134,7 @@ async function refreshDownloads() {
     setTaskText($('uploads-task-text'), `状态读取失败：${err.message}`);
   }
   clearTimeout(dl.timer);  // another refresh may have run while this one waited
-  const watched = busy || $('downloads').open || $('uploads').open;
+  const watched = busy || isShown($('d-list')) || isShown($('u-list'));
   dl.timer = setTimeout(refreshDownloads, watched ? DL_POLL_MS : DL_IDLE_POLL_MS);
 }
 
@@ -143,13 +143,7 @@ async function dlPost(url, body) {
   return modelFetch(url, body === undefined ? options : { ...options, body: JSON.stringify(body) });
 }
 
-$('downloads-open').addEventListener('click', () => {
-  $('downloads').showModal();
-  refreshDownloads();
-});
-$('d-close').addEventListener('click', () => $('downloads').close());
-
-$('d-form').addEventListener('submit', async (event) => {
+async function addDownload(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const submit = form.querySelector('button[type=submit]');
@@ -167,10 +161,11 @@ $('d-form').addEventListener('submit', async (event) => {
     submit.disabled = false;
   }
   refreshDownloads();
-});
+}
 
+$('d-form')?.addEventListener('submit', addDownload);
 for (const [list, status] of [['d-list', 'd-status'], ['u-list', 'u-status']]) {
-  $(list).addEventListener('click', async (event) => {
+  $(list)?.addEventListener('click', async (event) => {
     const button = event.target.closest('button[data-action]');
     if (!button) return;
     try {
@@ -183,4 +178,6 @@ for (const [list, status] of [['d-list', 'd-status'], ['u-list', 'u-status']]) {
   });
 }
 
+// Opening the 链接下载 or 上传 tab shows its list right away
+document.addEventListener('tab-shown', refreshDownloads);
 refreshDownloads();

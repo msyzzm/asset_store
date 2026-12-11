@@ -1,10 +1,9 @@
 'use strict';
 
-// The "上传" dialog (from the header or the task bar row), and files or
-// folders dropped on the page: sent to the web server (assetindex/upload_web.py), landing
-// in the library's _下载 folder. Several files are one upload each; a folder is one
-// upload, one pack. Loaded after downloads.js (dlPost, refreshDownloads), captions.js
-// (setText) and app.js (formatSize).
+// The 获取素材 page's 上传 tab, and files or folders dropped on any page: sent to the web
+// server (assetindex/upload_web.py), landing in the library's _下载 folder. Several files
+// are one upload each; a folder is one upload, one pack. Loaded after common.js, shell.js
+// (showTab) and downloads.js (dlPost, refreshDownloads).
 
 const UP_PARALLEL = 3;  // files of a folder sent at once
 const UP_TRIES = 3;  // a file whose connection broke is sent again, this many times in all
@@ -19,6 +18,18 @@ const UP_LISTED = 3;  // unusable names shown in the note
 const up = { busy: false };
 const upBytes = (s) => new TextEncoder().encode(s).length;
 const upWait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// The 上传 tab's status line; on a page without it, the 上传 row (the next poll replaces it)
+function upSay(text) {
+  if ($('u-status')) setText($('u-status'), text);
+  else setTaskText($('uploads-task-text'), text);
+}
+
+// The buttons and the bar are on the 获取素材 page only
+function upShowBusy(busy) {
+  for (const id of ['u-files', 'u-folder']) if ($(id)) $(id).disabled = busy;
+  if ($('u-bar')) $('u-bar').hidden = !busy;
+}
 
 function upHidden(path) {
   return path.split('/').some((name) => name.startsWith('.'));
@@ -91,7 +102,7 @@ async function upFinish(job, id) {
       return await dlPost(`/api/uploads/${id}/finish`);
     } catch (err) {
       if (!err.message.includes('整理正在移动')) throw err;
-      setText($('u-status'), `${job.label} 已传完，等整理移动文件结束后放进 _下载…`);
+      upSay(`${job.label} 已传完，等整理移动文件结束后放进 _下载…`);
       await upWait(UP_FINISH_WAIT_MS);
     }
   }
@@ -132,21 +143,19 @@ async function upSend(job, progress) {
 
 async function upRun(jobs, notes = []) {
   const note = notes.length ? `（${notes.join('；')}）` : '';
-  if (up.busy) return setText($('u-status'), '正在上传另一批，传完再加。');
-  if (!jobs.length) return setText($('u-status'), `没有可传的文件${note}`);
+  if (up.busy) return upSay('正在上传另一批，传完再加。');
+  if (!jobs.length) return upSay(`没有可传的文件${note}`);
   up.busy = true;
-  $('u-files').disabled = $('u-folder').disabled = true;
+  upShowBusy(true);
   const bar = $('u-bar');
-  bar.hidden = false;
   const failed = [];
   for (const [n, job] of jobs.entries()) {
     const total = job.files.reduce((sum, f) => sum + f.size, 0);
     const count = jobs.length > 1 ? `（${n + 1}/${jobs.length}）` : '';
     const progress = (sent) => {
       const done = sent.reduce((sum, s) => sum + s, 0);
-      bar.max = Math.max(1, total);
-      bar.value = done;
-      setText($('u-status'), `正在上传${count} ${job.label}：${formatSize(done)}/${formatSize(total)}`);
+      if (bar) setBar(bar, true, done, total);
+      upSay(`正在上传${count} ${job.label}：${formatSize(done)}/${formatSize(total)}`);
     };
     progress(job.files.map(() => 0));
     try {
@@ -157,10 +166,9 @@ async function upRun(jobs, notes = []) {
     refreshDownloads();
   }
   up.busy = false;
-  $('u-files').disabled = $('u-folder').disabled = false;
-  bar.hidden = true;
+  upShowBusy(false);
   const ok = jobs.length - failed.length;
-  return setText($('u-status'), (failed.length ? `传完 ${ok} 个，失败 ${failed.length} 个：${failed.join('；')}` : `传完 ${ok} 个，扫描后就能搜到。`) + note);
+  return upSay((failed.length ? `传完 ${ok} 个，失败 ${failed.length} 个：${failed.join('；')}` : `传完 ${ok} 个，扫描后就能搜到。`) + note);
 }
 
 // Loose files: one upload each
@@ -184,29 +192,20 @@ function upFolderJob(name, entries) {
   };
 }
 
-function upOpenDialog() {
-  if ($('uploads').open) return;
-  if ($('downloads').open) $('downloads').close();
-  $('uploads').showModal();
-  refreshDownloads();
-}
+$('u-files')?.addEventListener('click', () => $('u-files-input').click());
+$('u-folder')?.addEventListener('click', () => $('u-folder-input').click());
 
-$('uploads-task-open').addEventListener('click', upOpenDialog);
-$('u-close').addEventListener('click', () => $('uploads').close());
-$('u-files').addEventListener('click', () => $('u-files-input').click());
-$('u-folder').addEventListener('click', () => $('u-folder-input').click());
-
-$('u-files-input').addEventListener('change', (event) => {
+$('u-files-input')?.addEventListener('change', (event) => {
   const files = [...event.target.files];
   event.target.value = '';
   const { jobs, notes } = upFileJobs(files);
   upRun(jobs, notes);
 });
 
-$('u-folder-input').addEventListener('change', (event) => {
+$('u-folder-input')?.addEventListener('change', (event) => {
   const files = [...event.target.files];
   event.target.value = '';
-  if (!files.length) return setText($('u-status'), '这个文件夹是空的。');
+  if (!files.length) return upSay('这个文件夹是空的。');
   // webkitRelativePath is "<chosen folder>/sub/a.png": the folder's own name is the pack's
   const name = files[0].webkitRelativePath.split('/')[0];
   const entries = files.map((f) => ({ file: f, path: f.webkitRelativePath.split('/').slice(1).join('/') }));
@@ -234,9 +233,9 @@ async function upReadFolder(folder, prefix = '', out = []) {
 }
 
 async function upDropped(entries) {
-  upOpenDialog();
-  if (up.busy) return setText($('u-status'), '正在上传另一批，传完再加。');
-  setText($('u-status'), '正在读取拖进来的文件…');
+  showTab('upload');  // on the 获取素材 page; elsewhere the 上传 row shows how it goes
+  if (up.busy) return upSay('正在上传另一批，传完再加。');
+  upSay('正在读取拖进来的文件…');
   try {
     const files = await Promise.all(entries.filter((e) => e.isFile).map(upEntryFile));
     const { jobs, notes } = upFileJobs(files);
@@ -249,7 +248,7 @@ async function upDropped(entries) {
     }
     return await upRun(jobs, notes);
   } catch (err) {
-    return setText($('u-status'), `读取拖进来的文件失败：${err.message}`);
+    return upSay(`读取拖进来的文件失败：${err.message}`);
   }
 }
 

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>设置</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="layout.css">
+  <link rel="stylesheet" href="external.css">
+</head>
+<body class="app">
+  <div class="content page settings-page">
+    <header class="page-head">
+      <h1>设置</h1>
+    </header>
+    <div class="page-tabs" role="tablist" aria-label="设置">
+      <button id="tab-model" class="page-tab" type="button" role="tab" data-tab="model" aria-controls="panel-model">看图模型</button>
+      <button id="tab-embed" class="page-tab" type="button" role="tab" data-tab="embed" aria-controls="panel-embed">语义搜索</button>
+      <button id="tab-keys" class="page-tab" type="button" role="tab" data-tab="keys" aria-controls="panel-keys">网站账号</button>
+      <button id="tab-update" class="page-tab" type="button" role="tab" data-tab="update" aria-controls="panel-update">系统更新</button>
+    </div>
+
+    <section id="panel-model" class="tab-panel" role="tabpanel" data-panel="model" aria-labelledby="tab-model">
+      <div class="panel-card">
+        <p class="hint">一个能看图的模型（OpenAI 兼容的 chat 接口，比如 Strata 上的 Qwen）。「看图描述」和「整理」都用它。</p>
+        <form id="c-form" class="settings-form">
+          <label>接口地址 <input name="base_url" placeholder="http://192.168.1.10:8080/v1" autocomplete="off"></label>
+          <label>模型名 <input name="model" placeholder="Strata 随便填，其他服务填真实模型名" autocomplete="off"></label>
+          <label>API key <input name="api_key" type="password" autocomplete="new-password"></label>
+          <p class="hint">key 只保存在服务器上，不会再显示出来。改了接口地址要重新填 key。</p>
+          <fieldset class="settings-limits">
+            <legend>任务参数（下次开始任务时生效）</legend>
+            <div class="limits-grid">
+              <label>并行数量 <input name="workers" type="number" min="1" max="8" step="1" required>
+                <span class="hint">整理同时发给模型几个问题。模型服务器本身开了并行才会更快，否则只是排队。</span></label>
+              <label>接口出错重试次数 <input name="retries" type="number" min="0" max="20" step="1" required>
+                <span class="hint">接口连不上、超时时，同一个包最多再问几次，之后记为失败（整理）。</span></label>
+              <label>重试前等待（秒） <input name="retry_wait" type="number" min="0" max="600" step="1" required>
+                <span class="hint">接口出错后，等多久再给模型发新问题（整理）。</span></label>
+              <label>连续失败上限 <input name="max_failures" type="number" min="1" max="10000" step="1" required>
+                <span class="hint">连续失败这么多次（答不出或接口出错）就停止任务，看图描述和整理都用。</span></label>
+            </div>
+          </fieldset>
+          <div class="viewer-actions">
+            <button class="btn" type="submit">保存</button>
+            <button id="c-test" class="btn secondary" type="button">测试（描述一张示例图）</button>
+          </div>
+        </form>
+        <p id="c-setup-status" class="settings-status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section id="panel-embed" class="tab-panel" role="tabpanel" data-panel="embed" aria-labelledby="tab-embed" hidden>
+      <div class="panel-card">
+        <p class="hint">OpenAI 兼容的 embeddings 接口（比如 Ollama 的 bge-m3）。搜索框按意思找资源包就靠它。扫描时会把每个素材的路径和描述发给这个接口。</p>
+        <form id="e-form" class="settings-form">
+          <label class="check"><input name="enabled" type="checkbox"> 启用</label>
+          <label>接口地址 <input name="base_url" placeholder="http://192.168.1.10:11434/v1" autocomplete="off"></label>
+          <label>模型名 <input name="model" placeholder="bge-m3" autocomplete="off"></label>
+          <label>API key <input name="api_key" type="password" autocomplete="new-password"></label>
+          <label id="e-clear-key" class="check" hidden><input name="clear_key" type="checkbox"> 删除已保存的 key</label>
+          <p class="hint">key 只保存在服务器上，不会再显示出来。改了接口地址要重新填 key。换了模型，向量要全部重新算。</p>
+          <label>图片格式 <select name="image_format"></select></label>
+          <label>每批数量 <input name="batch_size" type="number" min="1" max="256" step="1" required></label>
+          <div class="viewer-actions">
+            <button class="btn" type="submit">保存</button>
+            <button id="e-test" class="btn secondary" type="button">测试连接</button>
+          </div>
+        </form>
+        <p id="e-status" class="settings-status" aria-live="polite"></p>
+        <p id="e-progress" class="hint"></p>
+      </div>
+    </section>
+
+    <section id="panel-keys" class="tab-panel" role="tabpanel" data-panel="keys" aria-labelledby="tab-keys" hidden>
+      <div class="panel-card">
+        <p class="hint">「获取素材 › 外部网站」里这几个网站要你自己账号的 key，注册都免费。key 只保存在服务器上，保存后不会再显示出来。</p>
+        <div id="xk-sites" class="xk-sites"></div>
+        <p id="xk-status" class="settings-status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section id="panel-update" class="tab-panel" role="tabpanel" data-panel="update" aria-labelledby="tab-update" hidden>
+      <div class="panel-card">
+        <p class="hint">拉取最新代码，重新构建并重启服务。正在跑的扫描或看图描述会中断，重启后可以接着做；新版本起来后网页自动刷新。</p>
+        <div class="update-slot" data-task-slot="task-update"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="shell.js"></script>
+  <script src="scan-bar.js"></script>
+  <script src="captions.js"></script>
+  <script src="update.js"></script>
+  <script src="organize-bar.js"></script>
+  <script src="files-bar.js"></script>
+  <script src="downloads.js"></script>
+  <script src="uploads.js"></script>
+  <script src="settings.js"></script>
+  <script src="site-keys.js"></script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 'use strict';
 
-// "整理" row in the task bar: the organize analysis while it runs, else what awaits review.
-// Loaded after captions.js ($, setText).
+// "整理" task row: the organize analysis while it runs, else what awaits review; the count
+// waiting also shows beside 整理 in the menu. Loaded after common.js and shell.js.
 
 const ORGANIZE_POLL_MS = 3000;
 const ORGANIZE_IDLE_POLL_MS = 15000;
@@ -22,6 +22,15 @@ function organizeText(data) {
   return (job.error ? `${job.error}；` : '') + parts.join('，');
 }
 
+// Suggestions and duplicates still to confirm, beside 整理 in the menu
+function showWaitingCount(counts) {
+  const waiting = Object.values(counts).reduce((n, c) => n + (c.proposed ?? 0) + (c.duplicates ?? 0), 0);
+  const badge = $('nav-organize-count');
+  badge.hidden = !waiting;
+  setText(badge, waiting.toLocaleString());
+  badge.title = `${waiting} 条待确认`;
+}
+
 async function refreshOrganizeBar() {
   clearTimeout(organizeBar.timer);
   try {
@@ -35,6 +44,7 @@ async function refreshOrganizeBar() {
     row.classList.toggle('failed', !organizeBar.busy && Boolean(data.job.error));
     $('organize-task-stop').hidden = !organizeBar.busy || organizeBar.stopping;
     setTaskText($('organize-task-text'), organizeBar.stopping ? '正在停止：处理完手上这个包就停…' : organizeText(data));
+    showWaitingCount(data.counts);
   } catch (err) {
     setTaskText($('organize-task-text'), `状态读取失败：${err.message}`);
   }

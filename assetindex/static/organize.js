@@ -15,18 +15,7 @@ const STATUS_LABELS = { todo: '未分析', proposed: '待确认', accepted: '已
 const PHASES = { units: '整理包列表', sampling: '抽样比对文件', hashing: '细比可能重复的文件', classifying: '让模型看图归类' };
 const view = { root: '', show: 'proposed', category: '', q: '', offset: 0, seq: 0, statusSeq: 0, timer: 0, wasBusy: false };
 
-const $ = (id) => document.getElementById(id);
-
-function el(tag, attrs = {}, children = []) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (key === 'text') node.textContent = value;
-    else if (key === 'className') node.className = value;
-    else node.setAttribute(key, value);
-  }
-  node.append(...children);
-  return node;
-}
+// $ and el come from common.js.
 
 function size(bytes) {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -109,7 +98,7 @@ function jobText(job) {
 function renderJob(data) {
   const job = data.job;
   const busy = job.running || job.requested;
-  $('o-status').textContent = data.model_ready ? jobText(job) : '要先在主页左侧菜单的「设置」里设置好看图模型。';
+  $('o-status').textContent = data.model_ready ? jobText(job) : '要先在「设置 › 看图模型」里设置好看图模型。';
   $('o-start').hidden = busy;
   $('o-start').disabled = !data.model_ready;
   $('o-stop').hidden = !busy;

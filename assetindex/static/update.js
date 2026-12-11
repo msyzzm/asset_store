@@ -1,8 +1,8 @@
 'use strict';
 
-// "更新" row in the task bar: shows the running version and what's new upstream, and asks
-// the host's updater (deploy/updater) to check or to pull + rebuild. Loaded after
-// captions.js ($, setText, PAGE_HEADERS, errorText).
+// "更新" task row (on the 设置 page, its 系统更新 tab): shows the running version and what's
+// new upstream, and asks the host's updater (deploy/updater) to check or to pull + rebuild.
+// Loaded after common.js and shell.js.
 
 const UPDATE_POLL_MS = 3000;
 const UPDATE_IDLE_POLL_MS = 60000;

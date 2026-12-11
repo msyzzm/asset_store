@@ -1,24 +1,9 @@
 'use strict';
 
-// "设置" dialog: the vision model that "看图描述" and "素材整理" both use, and the
-// embeddings API behind meaning search. Loaded after app.js.
+// 设置 page, its 看图模型 and 语义搜索 tabs: the vision model that "看图描述" and "整理" both
+// use, and the embeddings API behind meaning search. Loaded after common.js.
 
-const PAGE_HEADERS = { 'X-Requested-With': 'fetch', 'Content-Type': 'application/json' };
 const JOB_LIMITS = ['workers', 'retries', 'retry_wait', 'max_failures'];
-
-async function errorText(resp) {
-  try {
-    const body = await resp.json();
-    if (typeof body.detail === 'string') return body.detail;
-  } catch { /* not JSON */ }
-  return `HTTP ${resp.status}`;
-}
-
-async function modelFetch(url, options = {}) {
-  const resp = await fetch(url, options);
-  if (!resp.ok) throw new Error(await errorText(resp));
-  return resp.json();
-}
 
 function applyModelSettings(s) {
   const form = $('c-form');
@@ -130,10 +115,10 @@ async function testEmbedSettings() {
   }
 }
 
-// Fill both forms before showing them, so a late response can't wipe what the user typed.
-async function openModelSettings() {
-  $('c-setup-status').textContent = '';
-  $('e-status').textContent = '';
+// The forms take input only once filled, so a late response can't wipe what the user typed.
+async function loadModelSettings() {
+  $('c-form').inert = true;
+  $('e-form').inert = true;
   const [caption, embed] = await Promise.allSettled([
     modelFetch('/api/settings/caption'), modelFetch('/api/settings/embedding'),
   ]);
@@ -141,19 +126,19 @@ async function openModelSettings() {
   else $('c-setup-status').textContent = `设置读取失败：${caption.reason.message}`;
   if (embed.status === 'fulfilled') applyEmbedSettings(embed.value);
   else $('e-status').textContent = `设置读取失败：${embed.reason.message}`;
-  $('settings').showModal();
+  $('c-form').inert = false;
+  $('e-form').inert = false;
 }
 
 function initSettings() {
   $('e-form').image_format.replaceChildren(
     ...Object.entries(IMAGE_FORMAT_LABELS).map(([value, label]) => el('option', { value }, [label])),
   );
-  $('settings-btn').addEventListener('click', openModelSettings);
-  $('s-close').addEventListener('click', () => $('settings').close());
   $('c-form').addEventListener('submit', saveModelSettings);
   $('c-test').addEventListener('click', testModelSettings);
   $('e-form').addEventListener('submit', saveEmbedSettings);
   $('e-test').addEventListener('click', testEmbedSettings);
+  loadModelSettings();
 }
 
 initSettings();

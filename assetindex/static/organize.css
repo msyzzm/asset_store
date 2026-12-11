@@ -1,16 +1,4 @@
-/* Organize page. Colours and sizes come from style.css tokens. */
-
-.bar .home { color: inherit; text-decoration: none; }
-.bar .home:hover { text-decoration: underline; }
-.organize { max-width: 1100px; margin: 0 auto; padding: 12px 16px 48px; }
-.org-notice {
-  margin: 4px 0 16px;
-  padding: 10px 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--accent);
-  border-radius: var(--radius);
-}
+/* 整理 page. The frame and tabs come from layout.css; colours and sizes from style.css tokens. */
 
 .org-damaged { margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius); }
 .org-damaged summary { cursor: pointer; font-weight: 600; }
@@ -24,7 +12,7 @@
 .org-card-label { margin-top: 2px; font-weight: 600; }
 .org-card-note { margin-top: 4px; font-size: 12px; color: var(--muted); }
 
-.org-run { margin-top: 16px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.org-run { margin-top: 16px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .org-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
 .org-form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .org-form label.grow { flex: 1 1 220px; }
@@ -42,8 +30,6 @@
 .org-status { min-height: 1.4em; margin: 8px 0 0; overflow-wrap: anywhere; }
 
 /* Carrying out the confirmed proposals: a section of its own, the only one that moves files. */
-.org-move { margin-top: 16px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--select); border-radius: var(--radius); }
-.org-move h2 { margin: 0 0 4px; font-size: 16px; }
 .org-move h3 { margin: 16px 0 4px; font-size: 14px; }
 .org-move .hint { margin: 4px 0; color: var(--muted); font-size: 13px; }
 .org-move-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -56,9 +42,9 @@
 .org-move details { margin-top: 8px; }
 .org-move summary { cursor: pointer; }
 
-.org-cats { margin-top: 12px; color: var(--muted); }
-.org-cats summary { cursor: pointer; }
-.org-cats ul { columns: 2 280px; margin: 8px 0 0; padding-left: 18px; }
+.org-cats { color: var(--muted); }
+.org-cats ul { columns: 2 280px; margin: 8px 0 0; padding: 16px 20px 16px 36px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.org-cats li { break-inside: avoid; margin: 3px 0; }
 .org-cats code { color: var(--text); }
 
 .org-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
@@ -126,6 +112,12 @@
   .org-side { grid-column: 1 / -1; justify-items: start; }
   .org-actions { justify-content: start; }
 }
-.org-locked { margin-top: 16px; }
+/* 加密包 / 待删除: a card each, side by side; a line when there is neither */
+.org-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; max-width: 900px; }
+.org-locked { padding: 16px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.org-locked h3 { margin-top: 0; }
+.locked-none { display: none; }
+.org-pair:not(:has(.org-locked:not([hidden]))) { display: none; }
+#panel-locked:not(:has(.org-locked:not([hidden]))) .locked-none { display: block; }
 .org-locked input { min-width: 12em; }
 .btn.danger { color: var(--danger, #b42318); border-color: currentColor; }
